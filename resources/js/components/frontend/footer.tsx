@@ -8,8 +8,8 @@ import {
     MapPin,
     MessageCircle,
     Phone,
+    Scissors,
     ShieldCheck,
-    Sparkles,
 } from 'lucide-react';
 
 type FooterLink = { label: string; href: string };
@@ -44,11 +44,11 @@ export default function Footer() {
     const footerAbout =
         sf.footer_about ||
         settings?.general?.tagline ||
-        'Crafting timeless luxury and bespoke haute couture silhouettes. Each creation embodies heritage craftsmanship, hand-finished detailing, and effortless modern elegance.';
+        'Collections for celebrations, everyday wear and special occasions.';
 
     const footerCopyright =
         sf.footer_copyright ||
-        `© ${new Date().getFullYear()} ${storeName}. All rights reserved. Handcrafted with precision.`;
+        `© ${new Date().getFullYear()} ${storeName}. All rights reserved.`;
 
     // Active social accounts
     const activeSocials: SocialLink[] = Object.entries(SOCIAL_MAP)
@@ -63,17 +63,14 @@ export default function Footer() {
     const dynamicGroups = footer_links ? Object.values(footer_links) : [];
 
     return (
-        <footer className="relative border-t border-neutral-800 bg-[#0a0a0a] text-neutral-300">
-            {/* Subtle luxury top gradient accent */}
-            <div className="h-px w-full bg-gradient-to-r from-transparent via-amber-400/25 to-transparent" />
-
+        <footer className="relative border-t border-stone-800 bg-[#1c1917] text-stone-300">
             {/* ── 1. Luxury Assurance Bar ────────────────────────────────────────── */}
-            <div className="border-b border-neutral-800/80 bg-neutral-950/60 py-6">
+            <div className="border-b border-stone-800 bg-[#292524] py-5">
                 <div className="mx-auto max-w-screen-xl px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-800 bg-neutral-900 text-amber-500/90">
-                                <Sparkles className="h-4 w-4" strokeWidth={1.5} />
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-200">
+                                <Scissors className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
                                 <p className="text-xs font-semibold tracking-wider text-neutral-100 uppercase">
@@ -86,7 +83,7 @@ export default function Footer() {
                         </div>
 
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-800 bg-neutral-900 text-amber-500/90">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-200">
                                 <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
@@ -100,7 +97,7 @@ export default function Footer() {
                         </div>
 
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-800 bg-neutral-900 text-amber-500/90">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-200">
                                 <Lock className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
@@ -114,15 +111,15 @@ export default function Footer() {
                         </div>
 
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-800 bg-neutral-900 text-amber-500/90">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-200">
                                 <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
                                 <p className="text-xs font-semibold tracking-wider text-neutral-100 uppercase">
-                                    VIP Concierge
+                                    Customer Support
                                 </p>
                                 <p className="text-[11px] text-neutral-500">
-                                    Personal styling assistance
+                                    Help with your order
                                 </p>
                             </div>
                         </div>
@@ -131,18 +128,18 @@ export default function Footer() {
             </div>
 
             {/* ── 2. Main Navigation Columns ────────────────────────────────────── */}
-            <div className="mx-auto max-w-screen-xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+            <div className="mx-auto max-w-screen-xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
                 <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
                     {/* Brand / Maison Column (4 cols) */}
                     <div className="space-y-6 lg:col-span-4">
                         <div className="space-y-2">
                             <Link href="/" className="inline-block">
-                                <h3 className="font-serif text-2xl font-light tracking-[0.2em] text-neutral-100 uppercase sm:text-3xl">
+                                <h3 className="font-serif text-2xl font-normal tracking-[0.12em] text-neutral-100 uppercase sm:text-3xl">
                                     {storeName}
                                 </h3>
                             </Link>
-                            <p className="text-[10px] tracking-[0.3em] text-amber-500/90 uppercase">
-                                Atelier &bull; Haute Couture
+                            <p className="text-[10px] tracking-[0.2em] text-stone-400 uppercase">
+                                Haute Couture
                             </p>
                         </div>
 
@@ -163,7 +160,7 @@ export default function Footer() {
                                             href={href}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="group flex h-9 w-9 items-center justify-center rounded-full border border-neutral-800 bg-neutral-900/60 text-neutral-400 transition-all hover:border-neutral-500 hover:bg-neutral-800 hover:text-white"
+                                            className="group flex h-9 w-9 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-400 transition-colors hover:border-stone-500 hover:bg-stone-700 hover:text-white"
                                             aria-label={platform}
                                             title={platform}
                                         >
@@ -255,7 +252,7 @@ export default function Footer() {
                                 </div>
                             )}
 
-                            {/* WhatsApp VIP Concierge */}
+                            {/* WhatsApp */}
                             {settings?.contact?.whatsapp_number && (
                                 <div className="flex items-center gap-3">
                                     <MessageCircle
@@ -268,10 +265,7 @@ export default function Footer() {
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center gap-1.5 text-neutral-300 transition-colors hover:text-white"
                                     >
-                                        <span>WhatsApp VIP: {settings.contact.whatsapp_number}</span>
-                                        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/20">
-                                            Online
-                                        </span>
+                                        WhatsApp: {settings.contact.whatsapp_number}
                                     </a>
                                 </div>
                             )}

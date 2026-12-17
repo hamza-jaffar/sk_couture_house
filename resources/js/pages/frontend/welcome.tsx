@@ -1,36 +1,16 @@
 import SeoHead from '@/components/frontend/seo-head';
 import LucideIcon from '@/components/ui/lucide-icon';
-import type { PlatformSettings } from '@/types';
+import {PlatformSettings, ProductRecord} from '@/types';
 import { Deferred, Link, useForm, usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 import {
     ArrowRight,
     ChevronLeft,
     ChevronRight,
-    Pause,
-    Play,
     ShoppingBag,
-    Sparkles,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface SlideBanner {
-    id: number;
-    title: string | null;
-    subtitle: string | null;
-    description: string | null;
-    media_type: 'image' | 'video';
-    media_url: string | null;
-    button_text: string | null;
-    button_url: string | null;
-    secondary_button_text: string | null;
-    secondary_button_url: string | null;
-    text_position: 'left' | 'center' | 'right';
-    text_color: 'light' | 'dark';
-    sort_order: number;
-}
+import {SlideBanner} from "@/types/frontend";
 
 interface Product {
     id: number;
@@ -185,7 +165,7 @@ function SectionHeader({
                         {badge}
                     </span>
                 )}
-                <h2 className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">{title}</h2>
+                <h2 className="font-serif text-3xl font-normal tracking-tight text-neutral-900 sm:text-4xl">{title}</h2>
                 {subtitle && <p className="mt-1 text-sm text-neutral-500">{subtitle}</p>}
             </div>
             {href && linkLabel && (
@@ -263,7 +243,7 @@ function HeroSlider({
                     <p className="mb-3 text-xs font-semibold tracking-[0.25em] text-white/70 uppercase">
                         {heroBadge}
                     </p>
-                    <h1 className="max-w-3xl text-4xl font-semibold leading-tight tracking-tight text-white sm:text-6xl lg:text-7xl">
+                    <h1 className="max-w-3xl font-serif text-5xl font-normal leading-tight tracking-tight text-white sm:text-6xl lg:text-7xl">
                         {storeName}
                     </h1>
                     <p className="mt-4 max-w-lg text-base text-white/80 leading-relaxed sm:text-lg">
@@ -353,7 +333,7 @@ function HeroSlider({
 
                     {currentSlide.title && (
                         <h1
-                            className={`text-4xl font-semibold leading-tight tracking-tight sm:text-6xl lg:text-7xl ${
+                            className={`font-serif text-5xl font-normal leading-tight tracking-tight sm:text-6xl lg:text-7xl ${
                                 isDarkText ? 'text-neutral-900' : 'text-white'
                             }`}
                         >
@@ -494,10 +474,10 @@ export default function Welcome({
     };
 
     // Newsletter & Footer Text
-    const newsletterTitle = sf.newsletter_title || 'Join the SK Atelier Club';
+    const newsletterTitle = sf.newsletter_title || 'News from the studio';
     const newsletterDesc =
         sf.newsletter_desc ||
-        'Subscribe for private preview access, bespoke styling notes, and seasonal releases.';
+        'New collections and studio updates, shared occasionally.';
 
 
     // Newsletter Form
@@ -543,7 +523,7 @@ export default function Welcome({
                 ogType="website"
             />
 
-            <div className="min-h-screen overflow-x-hidden bg-white text-neutral-900">
+            <div className="min-h-screen overflow-x-hidden bg-[#fffdfa] text-neutral-900">
 
                 {/* ── 1. Deferred Hero Slider ────────────────────────────── */}
                 <Deferred
@@ -576,7 +556,7 @@ export default function Welcome({
                             </span>
                             <Link
                                 href="/collections"
-                                className="rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:border-neutral-900 hover:bg-neutral-900 hover:text-white whitespace-nowrap"
+                                className="rounded-sm border border-neutral-200 bg-white px-4 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:border-neutral-900 hover:bg-neutral-900 hover:text-white whitespace-nowrap"
                             >
                                 All Collections
                             </Link>
@@ -584,7 +564,7 @@ export default function Welcome({
                                 <Link
                                     key={c.id}
                                     href={`/collections/${c.slug}`}
-                                    className="rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:border-neutral-900 hover:bg-neutral-900 hover:text-white whitespace-nowrap"
+                                    className="rounded-sm border border-neutral-200 bg-white px-4 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:border-neutral-900 hover:bg-neutral-900 hover:text-white whitespace-nowrap"
                                 >
                                     {c.name}
                                 </Link>
@@ -701,23 +681,23 @@ export default function Welcome({
                 </Deferred>
 
                 {/* ── 6. Value Promises Strip ────────────────────────────── */}
-                <section className="border-t border-neutral-200/70 bg-gradient-to-b from-neutral-50/80 to-white py-14">
+                <section className="border-y border-neutral-200 bg-[#f7f4ef] py-8 sm:py-10">
                     <div className="mx-auto max-w-screen-xl px-4 sm:px-6 lg:px-8">
-                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 divide-y divide-neutral-200 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
                             {[promise1, promise2, promise3, promise4].map((item) => (
                                 <div
                                     key={item.title}
-                                    className="group relative flex flex-col items-center gap-3 rounded-lg border border-neutral-200/60 bg-white/90 p-6 text-center shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-sm"
+                                    className="flex items-center gap-4 px-2 py-5 sm:px-5 sm:py-3"
                                 >
-                                    <div className="flex h-14 w-14 items-center justify-center rounded-full border border-neutral-200/80 bg-neutral-50 text-neutral-800 transition-all duration-300 group-hover:border-neutral-900 group-hover:bg-neutral-900 group-hover:text-white">
+                                    <div className="flex size-10 shrink-0 items-center justify-center border border-neutral-300 bg-white text-neutral-700">
                                         <LucideIcon
                                             name={item.icon}
-                                            className="h-6 w-6 transition-transform duration-300 group-hover:scale-110"
+                                            className="size-4"
                                             strokeWidth={1.5}
                                         />
                                     </div>
-                                    <div className="space-y-1">
-                                        <p className="text-xs font-semibold tracking-[0.15em] text-neutral-900 uppercase">
+                                    <div className="space-y-0.5">
+                                        <p className="text-xs font-semibold text-neutral-900">
                                             {item.title}
                                         </p>
                                         <p className="text-xs leading-relaxed text-neutral-500">
@@ -731,13 +711,12 @@ export default function Welcome({
                 </section>
 
                 {/* ── 7. VIP Atelier Newsletter Club ─────────────────────── */}
-                <section className="border-t border-neutral-100 bg-white py-16 sm:py-20">
+                <section className="border-t border-neutral-200 bg-white py-16 sm:py-20">
                     <div className="mx-auto max-w-2xl px-4 text-center sm:px-6">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.2em] text-neutral-400 uppercase">
-                            <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-                            Private Circle
+                        <span className="text-xs font-medium tracking-[0.18em] text-neutral-500 uppercase">
+                            Newsletter
                         </span>
-                        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900 sm:text-4xl">
+                        <h2 className="mt-2 font-serif text-3xl font-normal tracking-tight text-neutral-900 sm:text-4xl">
                             {newsletterTitle}
                         </h2>
                         <p className="mt-3 text-sm leading-relaxed text-neutral-500">

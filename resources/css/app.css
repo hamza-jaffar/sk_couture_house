@@ -280,6 +280,27 @@
         oklch(0.556 0 0);
 }
 
+.storefront {
+    color-scheme: light;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.2 0.015 45);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0.015 45);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.2 0.015 45);
+    --primary: oklch(0.43 0.09 15);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.96 0.012 65);
+    --secondary-foreground: oklch(0.25 0.015 45);
+    --muted: oklch(0.97 0.008 65);
+    --muted-foreground: oklch(0.52 0.015 45);
+    --accent: oklch(0.96 0.012 65);
+    --accent-foreground: oklch(0.25 0.015 45);
+    --border: oklch(0.91 0.012 65);
+    --input: oklch(0.91 0.012 65);
+    --ring: oklch(0.58 0.08 15);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

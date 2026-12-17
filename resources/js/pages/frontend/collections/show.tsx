@@ -537,21 +537,20 @@ export default function CollectionsShow({ collection, products, filters }: Props
                 }
             `}</style>
 
-            <div className="min-h-screen overflow-x-hidden bg-white">
+            <div className="min-h-screen overflow-x-hidden bg-white text-neutral-900">
 
                 {/* Hero Banner — banner_url first, falls back to image_url */}
                 {bannerSrc && (
-                    <div className="relative h-72 w-full overflow-hidden sm:h-96 lg:h-[480px]">
+                    <div className="relative w-full">
                         <img
                             src={bannerSrc}
                             alt={collection.name}
-                            className="h-full w-full object-cover object-center"
+                            className="block h-auto w-full"
                         />
-                        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/30 to-transparent" />
                     </div>
                 )}
 
-                <main className="mx-auto max-w-screen-xl px-4 py-6 sm:px-6 lg:px-8">
+                <main className="mx-auto max-w-screen-xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
                     {/* Breadcrumb */}
                     <nav className="mb-6 flex flex-wrap items-center gap-1 text-sm text-neutral-500">
                         {crumbs.map((crumb, i) => (
@@ -573,8 +572,21 @@ export default function CollectionsShow({ collection, products, filters }: Props
                         ))}
                     </nav>
 
+                    {!bannerSrc && (
+                        <header className="mb-8 border-b border-neutral-200 pb-6">
+                            <h1 className="font-serif text-3xl font-normal tracking-tight text-neutral-900 sm:text-4xl">
+                                {collection.name}
+                            </h1>
+                            {collection.description && (
+                                <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">
+                                    {collection.description}
+                                </p>
+                            )}
+                        </header>
+                    )}
+
                     {/* Filters + Products */}
-                    <div className="flex flex-col gap-8 lg:flex-row lg:gap-10">
+                    <div className="flex flex-col gap-8 lg:flex-row lg:gap-12">
                         <FiltersSidebar filters={filters} slug={collection.slug} />
 
                         <Deferred

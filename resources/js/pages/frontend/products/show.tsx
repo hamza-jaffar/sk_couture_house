@@ -394,7 +394,7 @@ export default function ProductShow({
                                 <button
                                     type="button"
                                     onClick={() => setIsWishlisted(!isWishlisted)}
-                                    className="absolute right-4 top-4 grid size-9 place-items-center rounded-full bg-white/90 shadow-sm transition-transform hover:scale-110 active:scale-95"
+                                    className="absolute right-4 top-4 grid size-9 place-items-center rounded-sm border border-neutral-200 bg-white/95 shadow-sm transition-colors hover:bg-white"
                                     aria-label="Wishlist"
                                 >
                                     <Heart
@@ -417,7 +417,7 @@ export default function ProductShow({
                                 {collectionSlug && (
                                     <Link
                                         href={`/collections/${collectionSlug}`}
-                                        className="text-[#c026d3] hover:text-[#a21caf] underline underline-offset-2 transition-colors ml-1"
+                                        className="ml-1 text-[#783b46] underline underline-offset-2 transition-colors hover:text-[#5f2d37]"
                                     >
                                         View collection
                                     </Link>
@@ -426,7 +426,7 @@ export default function ProductShow({
 
                             {/* Title & Price Row */}
                             <div className="mt-2.5 flex items-start justify-between gap-4">
-                                <h1 className="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
+                                <h1 className="font-serif text-3xl font-normal tracking-tight text-neutral-900 sm:text-4xl">
                                     {product.title}
                                 </h1>
                                 <div className="text-right shrink-0">
@@ -493,7 +493,7 @@ export default function ProductShow({
                                     <button
                                         type="button"
                                         onClick={() => setSizeChartOpen(true)}
-                                        className="text-xs font-medium text-[#c026d3] hover:text-[#a21caf] underline underline-offset-2 transition-colors"
+                                        className="text-xs font-medium text-[#783b46] underline underline-offset-2 transition-colors hover:text-[#5f2d37]"
                                     >
                                         Size chart
                                     </button>

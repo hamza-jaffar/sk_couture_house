@@ -98,11 +98,16 @@ export default function CollectionsIndex({ collections }: Props) {
                 keywords={keywords}
                 ogType="website"
             />
-            <div className="min-h-screen overflow-x-hidden bg-white">
-                <main className="mx-auto max-w-screen-xl px-4 py-10 sm:px-6 lg:px-8">
-                    <h1 className="mb-8 text-3xl font-bold tracking-tight text-neutral-900">
-                        Collections
-                    </h1>
+            <div className="min-h-screen overflow-x-hidden bg-white text-neutral-900">
+                <main className="mx-auto max-w-screen-xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+                    <header className="mb-10 border-b border-neutral-200 pb-6">
+                        <p className="mb-2 text-xs font-medium tracking-[0.18em] text-neutral-500 uppercase">
+                            Explore
+                        </p>
+                        <h1 className="font-serif text-3xl font-normal tracking-tight text-neutral-900 sm:text-4xl">
+                            Collections
+                        </h1>
+                    </header>
 
                     <Deferred
                         data="collections"

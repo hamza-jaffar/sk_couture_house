@@ -568,7 +568,7 @@ export default function Navbar() {
             />
 
             {/* Main Sticky Header */}
-            <header className="sticky top-0 z-40 w-full border-b border-neutral-200/80 bg-background/95 backdrop-blur-md transition-shadow dark:border-neutral-800/80">
+            <header className="sticky top-0 z-40 w-full border-b border-neutral-200 bg-white/95 text-neutral-900 backdrop-blur-md transition-shadow">
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
                     {/* Brand Logo */}
                     <Logo settings={settings as any} />
@@ -671,7 +671,7 @@ export default function Navbar() {
 
                 {/* Drawer Panel */}
                 <div
-                    className={`fixed right-0 top-0 bottom-0 z-50 flex h-dvh w-full max-w-75 flex-col border-l border-neutral-200 bg-background shadow-2xl transition-transform duration-300 ease-in-out dark:border-neutral-800 sm:max-w-xs ${
+                    className={`fixed right-0 top-0 bottom-0 z-50 flex h-dvh w-full max-w-75 flex-col border-l border-neutral-200 bg-white shadow-2xl transition-transform duration-300 ease-in-out sm:max-w-xs ${
                         mobileOpen ? 'translate-x-0' : 'translate-x-full'
                     }`}
                 >
