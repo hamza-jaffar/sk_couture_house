@@ -28,6 +28,19 @@ class UploadMediaRequest extends FormRequest
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'files.required' => 'Select at least one file to upload.',
+            'files.max' => 'You can upload no more than 10 files at a time.',
+            'files.*.uploaded' => 'The server could not receive this file. It may exceed the server upload limit; try a smaller file or contact support.',
+            'files.*.max' => 'Each file must be 50 MB or smaller.',
+        ];
+    }
+
+    /**
      * @return list<UploadedFile>
      */
     public function uploadedFiles(): array

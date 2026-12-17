@@ -38,15 +38,32 @@ function formatFileSize(bytes: number): string {
 export default function GalleryForm({ maxFiles = 10, onUploadSuccess }: Props) {
     const [isDragging, setIsDragging] = useState(false);
     const [fileInputKey, setFileInputKey] = useState(0);
+    const [requestError, setRequestError] = useState<string | null>(null);
     const { data, setData, post, processing, progress, errors, reset } =
         useHttp<{ files: File[] }, UploadResponse>({ files: [] });
 
-    const fileError = useMemo(
+    const fileErrors = useMemo(
         () =>
-            Object.entries(errors).find(
-                ([field]) => field === 'files' || field.startsWith('files.'),
-            )?.[1],
-        [errors],
+            Object.entries(errors)
+                .filter(
+                    ([field]) =>
+                        field === 'files' || /^files\.\d+$/.test(field),
+                )
+                .map(([field, message]) => {
+                    const fileIndex = /^files\.(\d+)$/.exec(field)?.[1];
+                    const fileName =
+                        fileIndex === undefined
+                            ? undefined
+                            : data.files[Number(fileIndex)]?.name;
+
+                    return {
+                        field,
+                        message: fileName
+                            ? `${fileName}: ${message}`
+                            : message,
+                    };
+                }),
+        [data.files, errors],
     );
 
     function addFiles(selectedFiles: FileList | File[]) {
@@ -67,6 +84,7 @@ export default function GalleryForm({ maxFiles = 10, onUploadSuccess }: Props) {
 
     function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        setRequestError(null);
 
         void post(upload.url(), {
             onSuccess: (response) => {
@@ -77,8 +95,20 @@ export default function GalleryForm({ maxFiles = 10, onUploadSuccess }: Props) {
                 );
                 onUploadSuccess?.(response.media);
             },
+            onHttpException: (response) => {
+                setRequestError(
+                    response.status === 413
+                        ? 'The total upload is too large for the server to process. Try fewer or smaller files.'
+                        : 'The server could not process this upload. Please try again or contact support.',
+                );
+            },
+            onNetworkError: () => {
+                setRequestError(
+                    'A network error prevented the files from being uploaded. Check your connection and try again.',
+                );
+            },
         }).catch(() => {
-            toast.error('The upload failed. Please try again.');
+            toast.error('The upload failed. Review the message below and try again.');
         });
     }
 
@@ -151,7 +181,20 @@ export default function GalleryForm({ maxFiles = 10, onUploadSuccess }: Props) {
                             </span>
                         </Label>
                     </div>
-                    {fileError && <InputError message={fileError} />}
+                    {fileErrors.length > 0 && (
+                        <ul role="alert" className="space-y-1">
+                            {fileErrors.map(({ field, message }) => (
+                                <li key={field}>
+                                    <InputError message={message} />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {requestError && (
+                        <div role="alert">
+                            <InputError message={requestError} />
+                        </div>
+                    )}
 
                     {data.files.length > 0 && (
                         <ul className="divide-y rounded-lg border">

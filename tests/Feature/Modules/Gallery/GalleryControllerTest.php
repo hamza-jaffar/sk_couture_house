@@ -113,6 +113,22 @@ it('returns uploaded media as JSON for the gallery picker upload flow', function
     );
 });
 
+it('accepts files larger than PHP default upload limit', function () {
+    Storage::fake('public');
+    $uploader = galleryUploader();
+
+    $this->actingAs($uploader)
+        ->post(route('dashboard.gallery.upload'), [
+            'files' => [UploadedFile::fake()->create('2.1mb.bin', 2151)],
+        ])
+        ->assertRedirect(route('dashboard.gallery.index'));
+
+    $this->assertDatabaseHas('media', [
+        'original_file_name' => '2.1mb.bin',
+        'size' => 2151 * 1024,
+    ]);
+});
+
 it('downloads a gallery file as an attachment with content sniffing disabled', function () {
     Storage::fake('public');
     Storage::fake('local');
@@ -158,7 +174,30 @@ it('rejects uploads larger than 50 MB', function () {
             'files' => [UploadedFile::fake()->create('oversized.bin', 51201)],
         ])
         ->assertRedirect(route('dashboard.gallery.index'))
-        ->assertSessionHasErrors('files.0');
+        ->assertSessionHasErrors([
+            'files.0' => 'Each file must be 50 MB or smaller.',
+        ]);
+
+    $this->assertDatabaseCount('media', 0);
+});
+
+it('explains when PHP rejects a file before validation', function () {
+    $uploader = galleryUploader();
+    $file = new UploadedFile(
+        __FILE__,
+        'too-large.bin',
+        'application/octet-stream',
+        UPLOAD_ERR_INI_SIZE,
+        true,
+    );
+
+    $this->actingAs($uploader)
+        ->from(route('dashboard.gallery.index'))
+        ->post(route('dashboard.gallery.upload'), ['files' => [$file]])
+        ->assertRedirect(route('dashboard.gallery.index'))
+        ->assertSessionHasErrors([
+            'files.0' => 'The server could not receive this file. It may exceed the server upload limit; try a smaller file or contact support.',
+        ]);
 
     $this->assertDatabaseCount('media', 0);
 });

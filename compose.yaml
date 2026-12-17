@@ -1,0 +1,24 @@
+name: "SK COUTURE HOUSE"
+
+services:
+    db:
+        image: mysql:8.4
+        container_name: mysql_db
+        restart: unless-stopped
+        environment:
+            MYSQL_ROOT_PASSWORD: password123
+            MYSQL_DATABASE: sk_couture_house
+            MYSQL_USER: sk_couture_house_user
+            MYSQL_PASSWORD: password123
+        ports:
+            -   "3306:3306"
+        volumes:
+            -   sk_couture_house_data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+volumes:
+    sk_couture_house_data:
