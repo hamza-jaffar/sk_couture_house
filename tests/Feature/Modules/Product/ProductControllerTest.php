@@ -3,6 +3,7 @@
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Modules\Category\Models\Category;
+use Modules\Category\Services\CategoryService;
 use Modules\Gallery\Models\Media;
 use Modules\Product\Models\Product;
 use Modules\Product\Models\ProductVariant;
@@ -432,4 +433,39 @@ it('supports bulk deleting, restoring, and force deleting products', function ()
     foreach ($ids as $id) {
         $this->assertDatabaseMissing('products', ['id' => $id]);
     }
+});
+
+it('counts published designs from child collections after product changes', function () {
+    $manager = productManagerForTest('products.create');
+    $collection = Category::factory()->create([
+        'name' => 'Bridal Designs',
+        'slug' => 'bridal-designs',
+    ]);
+    $subcollection = Category::factory()->childOf($collection)->create([
+        'name' => 'Bridal Gowns',
+        'slug' => 'bridal-gowns',
+    ]);
+    $categoryService = app(CategoryService::class);
+
+    $this->get(route('collections.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('frontend/collections/index'));
+
+    expect($categoryService->getActiveCollections()[0]['items_count'])->toBe(0);
+
+    $this->actingAs($manager)
+        ->post(route('dashboard.product.store'), productPayloadForTest([
+            'title' => 'Bridal Gown',
+            'category_id' => $subcollection->id,
+            'status' => 'published',
+        ]))
+        ->assertRedirect();
+
+    $this->post(route('dashboard.product.store'), productPayloadForTest([
+        'title' => 'Unpublished Bridal Design',
+        'category_id' => $collection->id,
+    ]))->assertRedirect();
+
+    expect($categoryService->getActiveCollections()[0]['items_count'])->toBe(1);
 });

@@ -159,6 +159,7 @@ class UpdatePlatformSettingsRequest extends FormRequest
                 'featured_badge' => ['nullable', 'string', 'max:100'],
                 'featured_title' => ['nullable', 'string', 'max:120'],
                 'featured_subtitle' => ['nullable', 'string', 'max:255'],
+                'featured_cta_label' => ['nullable', 'string', 'max:100'],
                 'collections_title' => ['nullable', 'string', 'max:120'],
                 'collections_subtitle' => ['nullable', 'string', 'max:255'],
                 'new_arrivals_title' => ['nullable', 'string', 'max:120'],

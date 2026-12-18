@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Category\Enum\OrderTypeEnum;
 use Modules\Category\Models\Category;
+use Modules\Category\Services\CategoryListingCache;
 use Modules\Product\Models\Product;
 use Modules\Setting\Services\SiteSettingService;
 
@@ -20,6 +21,7 @@ class ProductService
     public function __construct(
         private SiteSettingService $settings,
         private ProductListingCache $listingCache,
+        private CategoryListingCache $categoryListingCache,
     ) {}
 
     /**
@@ -352,8 +354,6 @@ class ProductService
      */
     public function createProduct(array $data): Product
     {
-        $this->listingCache->invalidateAfterCommit();
-
         return DB::transaction(function () use ($data): Product {
             $product = Product::query()->create([
                 ...Arr::only($data, $this->productFields()),
@@ -365,6 +365,7 @@ class ProductService
             ]);
 
             $this->syncVariants($product, $data['variants'] ?? []);
+            $this->invalidateListingCachesAfterCommit();
 
             return $product->load(['category:id,name,slug,order_type', 'variants']);
         });
@@ -375,8 +376,6 @@ class ProductService
      */
     public function updateProduct(Product $product, array $data): Product
     {
-        $this->listingCache->invalidateAfterCommit();
-
         return DB::transaction(function () use ($product, $data): Product {
             $product = Product::query()
                 ->whereKey($product->getKey())
@@ -394,6 +393,7 @@ class ProductService
             ]);
 
             $this->syncVariants($product, $data['variants'] ?? []);
+            $this->invalidateListingCachesAfterCommit();
 
             return $product->load(['category:id,name,slug,order_type', 'variants']);
         });
@@ -401,14 +401,14 @@ class ProductService
 
     public function deleteProduct(Product $product): void
     {
-        $this->listingCache->invalidateAfterCommit();
-
         DB::transaction(function () use ($product): void {
             Product::query()
                 ->whereKey($product->getKey())
                 ->lockForUpdate()
                 ->firstOrFail()
                 ->delete();
+
+            $this->invalidateListingCachesAfterCommit();
         });
     }
 
@@ -417,8 +417,6 @@ class ProductService
      */
     public function deleteProducts(array $ids): void
     {
-        $this->listingCache->invalidateAfterCommit();
-
         DB::transaction(function () use ($ids): void {
             $products = Product::query()
                 ->whereKey($ids)
@@ -430,13 +428,13 @@ class ProductService
             foreach ($products as $product) {
                 $product->delete();
             }
+
+            $this->invalidateListingCachesAfterCommit();
         });
     }
 
     public function restoreProduct(Product $product): void
     {
-        $this->listingCache->invalidateAfterCommit();
-
         DB::transaction(function () use ($product): void {
             Product::withTrashed()
                 ->whereKey($product->getKey())
@@ -444,6 +442,8 @@ class ProductService
                 ->lockForUpdate()
                 ->firstOrFail()
                 ->restore();
+
+            $this->invalidateListingCachesAfterCommit();
         });
     }
 
@@ -452,8 +452,6 @@ class ProductService
      */
     public function restoreProducts(array $ids): void
     {
-        $this->listingCache->invalidateAfterCommit();
-
         DB::transaction(function () use ($ids): void {
             $products = Product::withTrashed()
                 ->whereKey($ids)
@@ -466,13 +464,13 @@ class ProductService
             foreach ($products as $product) {
                 $product->restore();
             }
+
+            $this->invalidateListingCachesAfterCommit();
         });
     }
 
     public function forceDeleteProduct(Product $product): void
     {
-        $this->listingCache->invalidateAfterCommit();
-
         DB::transaction(function () use ($product): void {
             Product::withTrashed()
                 ->whereKey($product->getKey())
@@ -480,6 +478,8 @@ class ProductService
                 ->lockForUpdate()
                 ->firstOrFail()
                 ->forceDelete();
+
+            $this->invalidateListingCachesAfterCommit();
         });
     }
 
@@ -488,8 +488,6 @@ class ProductService
      */
     public function forceDeleteProducts(array $ids): void
     {
-        $this->listingCache->invalidateAfterCommit();
-
         DB::transaction(function () use ($ids): void {
             $products = Product::withTrashed()
                 ->whereKey($ids)
@@ -501,7 +499,15 @@ class ProductService
             foreach ($products as $product) {
                 $product->forceDelete();
             }
+
+            $this->invalidateListingCachesAfterCommit();
         });
+    }
+
+    private function invalidateListingCachesAfterCommit(): void
+    {
+        $this->listingCache->invalidateAfterCommit();
+        $this->categoryListingCache->invalidateAfterCommit();
     }
 
     /**

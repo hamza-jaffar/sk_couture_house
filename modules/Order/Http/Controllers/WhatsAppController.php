@@ -32,8 +32,17 @@ class WhatsAppController
         if ($request->filled('color')) {
             $selectedOptions['Color'] = (string) $request->query('color');
         }
+
+        $options = $request->query('options', []);
         if ($request->isJson() && is_array($request->input('options'))) {
-            $selectedOptions = array_merge($selectedOptions, $request->input('options'));
+            $options = array_merge(is_array($options) ? $options : [], $request->input('options'));
+        }
+        if (is_array($options)) {
+            foreach ($options as $name => $value) {
+                if (is_string($name) && is_string($value)) {
+                    $selectedOptions[$name] = $value;
+                }
+            }
         }
 
         $quantity = max(1, min(99, (int) $request->query('quantity', $request->query('qty', 1))));

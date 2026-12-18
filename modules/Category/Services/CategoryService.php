@@ -7,6 +7,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -94,6 +95,13 @@ class CategoryService
                 ->withCount([
                     'products' => fn ($q) => $q->where('status', 'published'),
                 ])
+                ->with([
+                    'children' => fn (HasMany $children) => $children
+                        ->where('is_active', true)
+                        ->withCount([
+                            'products' => fn (Builder $products) => $products->where('status', 'published'),
+                        ]),
+                ])
                 ->orderBy('name')
                 ->get();
 
@@ -108,7 +116,8 @@ class CategoryService
                 'banner_url' => $category->banner_path !== null
                     ? Storage::disk('public')->url($category->banner_path)
                     : null,
-                'items_count' => (int) $category->products_count,
+                'items_count' => (int) $category->products_count
+                    + (int) $category->children->sum('products_count'),
             ])->all();
         });
     }

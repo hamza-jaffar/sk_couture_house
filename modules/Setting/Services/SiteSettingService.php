@@ -326,6 +326,7 @@ class SiteSettingService
                 'featured_badge' => 'Featured Pieces',
                 'featured_title' => 'Featured Pieces',
                 'featured_subtitle' => 'Handpicked styles from our latest arrivals',
+                'featured_cta_label' => 'View All Pieces',
                 'collections_title' => 'Shop by Collection',
                 'collections_subtitle' => 'Browse our curated categories',
                 'new_arrivals_title' => 'New Arrivals',

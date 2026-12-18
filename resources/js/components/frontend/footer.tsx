@@ -63,62 +63,62 @@ export default function Footer() {
     const dynamicGroups = footer_links ? Object.values(footer_links) : [];
 
     return (
-        <footer className="relative border-t border-stone-800 bg-[#1c1917] text-stone-300">
+        <footer className="relative border-t border-neutral-200 bg-white text-neutral-700">
             {/* ── 1. Luxury Assurance Bar ────────────────────────────────────────── */}
-            <div className="border-b border-stone-800 bg-[#292524] py-5">
+            <div className="border-b border-neutral-200 bg-neutral-50 py-5">
                 <div className="mx-auto max-w-screen-xl px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-200">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-neutral-200 bg-white text-neutral-700">
                                 <Scissors className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
-                                <p className="text-xs font-semibold tracking-wider text-neutral-100 uppercase">
+                                <p className="text-xs font-semibold tracking-wider text-neutral-900 uppercase">
                                     Haute Couture
                                 </p>
-                                <p className="text-[11px] text-neutral-500">
+                                <p className="text-[11px] text-neutral-600">
                                     Bespoke handmade silhouettes
                                 </p>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-200">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-neutral-200 bg-white text-neutral-700">
                                 <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
-                                <p className="text-xs font-semibold tracking-wider text-neutral-100 uppercase">
+                                <p className="text-xs font-semibold tracking-wider text-neutral-900 uppercase">
                                     Certified Authentic
                                 </p>
-                                <p className="text-[11px] text-neutral-500">
+                                <p className="text-[11px] text-neutral-600">
                                     100% fine fabrics & stones
                                 </p>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-200">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-neutral-200 bg-white text-neutral-700">
                                 <Lock className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
-                                <p className="text-xs font-semibold tracking-wider text-neutral-100 uppercase">
+                                <p className="text-xs font-semibold tracking-wider text-neutral-900 uppercase">
                                     Secure Checkout
                                 </p>
-                                <p className="text-[11px] text-neutral-500">
+                                <p className="text-[11px] text-neutral-600">
                                     Encrypted payment protection
                                 </p>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-200">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-neutral-200 bg-white text-neutral-700">
                                 <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
-                                <p className="text-xs font-semibold tracking-wider text-neutral-100 uppercase">
+                                <p className="text-xs font-semibold tracking-wider text-neutral-900 uppercase">
                                     Customer Support
                                 </p>
-                                <p className="text-[11px] text-neutral-500">
+                                <p className="text-[11px] text-neutral-600">
                                     Help with your order
                                 </p>
                             </div>
@@ -134,23 +134,23 @@ export default function Footer() {
                     <div className="space-y-6 lg:col-span-4">
                         <div className="space-y-2">
                             <Link href="/" className="inline-block">
-                                <h3 className="font-serif text-2xl font-normal tracking-[0.12em] text-neutral-100 uppercase sm:text-3xl">
+                                <h3 className="font-serif text-2xl font-normal tracking-[0.12em] text-neutral-900 uppercase sm:text-3xl">
                                     {storeName}
                                 </h3>
                             </Link>
-                            <p className="text-[10px] tracking-[0.2em] text-stone-400 uppercase">
+                            <p className="text-[10px] tracking-[0.2em] text-neutral-500 uppercase">
                                 Haute Couture
                             </p>
                         </div>
 
-                        <p className="text-sm leading-relaxed text-neutral-400">
+                        <p className="text-sm leading-relaxed text-neutral-600">
                             {footerAbout}
                         </p>
 
                         {/* Social Links */}
                         {activeSocials.length > 0 && (
                             <div className="space-y-2.5">
-                                <p className="text-[11px] font-semibold tracking-[0.2em] text-neutral-400 uppercase">
+                                <p className="text-[11px] font-semibold tracking-[0.2em] text-neutral-600 uppercase">
                                     Connect With The Atelier
                                 </p>
                                 <div className="flex flex-wrap gap-2">
@@ -160,7 +160,7 @@ export default function Footer() {
                                             href={href}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="group flex h-9 w-9 items-center justify-center rounded-sm border border-stone-700 bg-stone-800 text-stone-400 transition-colors hover:border-stone-500 hover:bg-stone-700 hover:text-white"
+                                            className="group flex h-9 w-9 items-center justify-center rounded-sm border border-neutral-300 bg-white text-neutral-600 transition-colors hover:border-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
                                             aria-label={platform}
                                             title={platform}
                                         >
@@ -180,7 +180,7 @@ export default function Footer() {
                     <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:col-span-4">
                         {dynamicGroups.map((group) => (
                             <div key={group.title} className="space-y-4">
-                                <p className="text-[11px] font-semibold tracking-[0.25em] text-neutral-300 uppercase">
+                                <p className="text-[11px] font-semibold tracking-[0.25em] text-neutral-800 uppercase">
                                     {group.title}
                                 </p>
                                 <ul className="space-y-3 text-[13px]">
@@ -188,7 +188,7 @@ export default function Footer() {
                                         <li key={link.href + link.label}>
                                             <Link
                                                 href={link.href}
-                                                className="text-neutral-400 transition-colors hover:text-white"
+                                                className="text-neutral-600 transition-colors hover:text-neutral-900"
                                             >
                                                 {link.label}
                                             </Link>
@@ -201,14 +201,14 @@ export default function Footer() {
 
                     {/* Atelier Boutique & Concierge Column (4 cols) */}
                     <div className="space-y-4 lg:col-span-4">
-                        <p className="text-[11px] font-semibold tracking-[0.25em] text-neutral-300 uppercase">
+                        <p className="text-[11px] font-semibold tracking-[0.25em] text-neutral-800 uppercase">
                             Atelier & Concierge
                         </p>
 
                         <div className="space-y-3.5 text-[13px]">
                             {/* Address */}
                             {settings?.contact?.address && (
-                                <div className="flex items-start gap-3 text-neutral-400">
+                                <div className="flex items-start gap-3 text-neutral-600">
                                     <MapPin
                                         className="mt-0.5 h-4 w-4 shrink-0 text-amber-500/80"
                                         strokeWidth={1.5}
@@ -227,7 +227,7 @@ export default function Footer() {
 
                             {/* Hours */}
                             {settings?.contact?.business_hours && (
-                                <div className="flex items-center gap-3 text-neutral-400">
+                                <div className="flex items-center gap-3 text-neutral-600">
                                     <Clock
                                         className="h-4 w-4 shrink-0 text-amber-500/80"
                                         strokeWidth={1.5}
@@ -245,7 +245,7 @@ export default function Footer() {
                                     />
                                     <a
                                         href={`tel:${settings.contact.phone}`}
-                                        className="text-neutral-300 transition-colors hover:text-white"
+                                        className="text-neutral-700 transition-colors hover:text-neutral-900"
                                     >
                                         {settings.contact.phone}
                                     </a>
@@ -263,7 +263,7 @@ export default function Footer() {
                                         href={`https://wa.me/${settings.contact.whatsapp_number.replace(/[^0-9]/g, '')}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1.5 text-neutral-300 transition-colors hover:text-white"
+                                        className="inline-flex items-center gap-1.5 text-neutral-700 transition-colors hover:text-neutral-900"
                                     >
                                         WhatsApp: {settings.contact.whatsapp_number}
                                     </a>
@@ -279,7 +279,7 @@ export default function Footer() {
                                     />
                                     <a
                                         href={`mailto:${settings.contact.email}`}
-                                        className="text-neutral-300 transition-colors hover:text-white"
+                                        className="text-neutral-700 transition-colors hover:text-neutral-900"
                                     >
                                         {settings.contact.email}
                                     </a>
@@ -291,13 +291,13 @@ export default function Footer() {
                         <div className="pt-2 flex flex-wrap gap-2">
                             <Link
                                 href="/customer/orders"
-                                className="inline-flex items-center gap-1.5 rounded-sm border border-neutral-800 bg-neutral-900/80 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-neutral-700 hover:bg-neutral-800 hover:text-white"
+                                className="inline-flex items-center gap-1.5 rounded-sm border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-700 transition-colors hover:border-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
                             >
                                 Track Order
                             </Link>
                             <Link
                                 href="/customer/account"
-                                className="inline-flex items-center gap-1.5 rounded-sm border border-neutral-800 bg-neutral-900/80 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-neutral-700 hover:bg-neutral-800 hover:text-white"
+                                className="inline-flex items-center gap-1.5 rounded-sm border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-700 transition-colors hover:border-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
                             >
                                 Client Portal
                             </Link>
@@ -307,11 +307,11 @@ export default function Footer() {
             </div>
 
             {/* ── 3. Bottom Legal & Payment Badges Bar ──────────────────────────── */}
-            <div className="border-t border-neutral-800/80 bg-neutral-950 py-8">
+            <div className="border-t border-neutral-200 bg-neutral-50 py-8">
                 <div className="mx-auto flex max-w-screen-xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
                     {/* Copyright & Heritage note */}
                     <div className="space-y-1">
-                        <p className="text-xs text-neutral-500">{footerCopyright}</p>
+                        <p className="text-xs text-neutral-600">{footerCopyright}</p>
                     </div>
                 </div>
             </div>

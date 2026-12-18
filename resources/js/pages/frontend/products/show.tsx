@@ -14,7 +14,9 @@ import {
     Star,
     X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { add as addToCart } from '@/routes/cart';
+import { redirect as redirectToWhatsApp } from '@/routes/whatsapp';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -226,15 +228,31 @@ export default function ProductShow({
     // Quantity state
     const [quantity, setQuantity] = useState(1);
 
-    // Sizes
-    const sizeOptions = useMemo(() => {
-        const found = product.variant_options?.find((opt) =>
-            /size/i.test(opt.name),
-        );
-        return found?.values?.length ? found.values : ['XS', 'S', 'M', 'L', 'XL'];
-    }, [product.variant_options]);
+    const variantOptions = useMemo(
+        () => (product.variant_options ?? []).filter((option) => option.values.length > 0),
+        [product.variant_options],
+    );
+    const sizeOption = variantOptions.find((option) => /size/i.test(option.name));
+    const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
 
-    const [selectedSize, setSelectedSize] = useState<string>(sizeOptions[0] ?? 'XS');
+    useEffect(() => {
+        setSelectedOptions(
+            Object.fromEntries(
+                variantOptions.map((option) => [option.name, option.values[0]]),
+            ),
+        );
+    }, [variantOptions]);
+
+    const selectedVariantOptions = useMemo(
+        () =>
+            Object.fromEntries(
+                variantOptions.flatMap((option) => {
+                    const value = selectedOptions[option.name] ?? option.values[0];
+                    return value ? [[option.name, value]] : [];
+                }),
+            ),
+        [selectedOptions, variantOptions],
+    );
 
     // WhatsApp check
     const isWhatsApp = product.order_type === 'whatsapp' || product.category?.order_type === 'whatsapp';
@@ -243,17 +261,25 @@ export default function ProductShow({
 
     const handleAction = () => {
         if (isWhatsApp) {
-            window.location.href = `/whatsapp/redirect/${product.slug}?size=${encodeURIComponent(selectedSize)}&qty=${quantity}`;
+            const whatsappUrl = new URL(
+                redirectToWhatsApp.url(product.slug),
+                window.location.origin,
+            );
+            whatsappUrl.searchParams.set('qty', String(quantity));
+            Object.entries(selectedVariantOptions).forEach(([name, value]) => {
+                whatsappUrl.searchParams.set(`options[${name}]`, value);
+            });
+            window.location.href = whatsappUrl.toString();
             return;
         }
 
         setAddingToBag(true);
         router.post(
-            '/cart/add',
+            addToCart.url(),
             {
                 product_id: product.id,
                 quantity,
-                selected_options: selectedSize ? { Size: selectedSize } : {},
+                selected_options: selectedVariantOptions,
             },
             {
                 preserveScroll: true,
@@ -484,45 +510,59 @@ export default function ProductShow({
                                 </button>
                             </div>
 
-                            {/* Size Selection */}
-                            <div className="mt-6">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-semibold text-neutral-900">
-                                        Size:
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => setSizeChartOpen(true)}
-                                        className="text-xs font-medium text-[#783b46] underline underline-offset-2 transition-colors hover:text-[#5f2d37]"
-                                    >
-                                        Size chart
-                                    </button>
-                                </div>
+                            {variantOptions.length > 0 && (
+                                <div className="mt-6 space-y-5">
+                                    {variantOptions.map((option) => (
+                                        <div key={option.name}>
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs font-semibold text-neutral-900">
+                                                    {option.name}:{' '}
+                                                    <span className="font-normal text-neutral-600">
+                                                        {selectedVariantOptions[option.name]}
+                                                    </span>
+                                                </span>
+                                                {sizeOption?.name === option.name && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSizeChartOpen(true)}
+                                                        className="text-xs font-medium text-[#783b46] underline underline-offset-2 transition-colors hover:text-[#5f2d37]"
+                                                    >
+                                                        Size chart
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="mt-3 flex flex-wrap gap-2">
+                                                {option.values.map((value) => {
+                                                    const isSelected =
+                                                        selectedVariantOptions[option.name] === value;
 
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    {sizeOptions.map((size) => {
-                                        const isSelected = selectedSize === size;
-                                        return (
-                                            <button
-                                                key={size}
-                                                type="button"
-                                                onClick={() => setSelectedSize(size)}
-                                                className={[
-                                                    'w-11 h-10 flex items-center justify-center text-xs font-semibold transition-all',
-                                                    isSelected
-                                                        ? 'border-2 border-neutral-900 text-neutral-900 bg-white'
-                                                        : 'border border-neutral-300 text-neutral-700 bg-white hover:border-neutral-500',
-                                                ].join(' ')}
-                                            >
-                                                {size}
-                                            </button>
-                                        );
-                                    })}
+                                                    return (
+                                                        <button
+                                                            key={value}
+                                                            type="button"
+                                                            aria-pressed={isSelected}
+                                                            onClick={() =>
+                                                                setSelectedOptions((current) => ({
+                                                                    ...current,
+                                                                    [option.name]: value,
+                                                                }))
+                                                            }
+                                                            className={[
+                                                                'flex h-10 min-w-11 items-center justify-center border px-3 text-xs font-semibold transition-all',
+                                                                isSelected
+                                                                    ? 'border-2 border-neutral-900 bg-white text-neutral-900'
+                                                                    : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-500',
+                                                            ].join(' ')}
+                                                        >
+                                                            {value}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
-                                <p className="mt-2 text-xs text-neutral-400">
-                                    Model is wearing small size.
-                                </p>
-                            </div>
+                            )}
 
                             {/* Quantity & ADD TO BAG */}
                             <div className="mt-6 flex items-stretch gap-3">
@@ -752,10 +792,12 @@ export default function ProductShow({
             </div>
 
             {/* Size Chart Modal */}
-            <SizeChartModal
-                isOpen={sizeChartOpen}
-                onClose={() => setSizeChartOpen(false)}
-            />
+            {sizeOption && (
+                <SizeChartModal
+                    isOpen={sizeChartOpen}
+                    onClose={() => setSizeChartOpen(false)}
+                />
+            )}
         </>
     );
 }

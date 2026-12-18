@@ -88,7 +88,7 @@ function ProductCard({ product }: { product: Product }) {
     return (
         <Link href={`/products/${product.slug}`} className="group block">
             {/* Image */}
-            <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">
+            <div className="relative aspect-3/4 overflow-hidden bg-neutral-100">
                 {images.length > 0 ? (
                     <>
                         <img
@@ -165,7 +165,7 @@ function ProductCard({ product }: { product: Product }) {
 function ProductCardSkeleton() {
     return (
         <div className="animate-pulse">
-            <div className="aspect-[3/4] w-full bg-neutral-200" />
+            <div className="aspect-3/4 w-full bg-neutral-200" />
             <div className="mt-3 space-y-2">
                 <div className="h-4 w-3/4 bg-neutral-200" />
                 <div className="h-3 w-1/3 bg-neutral-100" />
@@ -475,8 +475,6 @@ function ProductsSection({
     );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
-
 export default function CollectionsShow({ collection, products, filters }: Props) {
     // Banner: prefer dedicated banner, fall back to category image
     const bannerSrc = collection.banner_url ?? collection.image_url;
@@ -550,7 +548,7 @@ export default function CollectionsShow({ collection, products, filters }: Props
                     </div>
                 )}
 
-                <main className="mx-auto max-w-screen-xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+                <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
                     {/* Breadcrumb */}
                     <nav className="mb-6 flex flex-wrap items-center gap-1 text-sm text-neutral-500">
                         {crumbs.map((crumb, i) => (

@@ -666,6 +666,13 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 error={errors.featured_subtitle}
                                             />
                                             <TextField
+                                                id="sf-featured-cta-label"
+                                                name="featured_cta_label"
+                                                label="Featured section link label"
+                                                value={settings.storefront?.featured_cta_label ?? 'View All Pieces'}
+                                                error={errors.featured_cta_label}
+                                            />
+                                            <TextField
                                                 id="sf-collections-title"
                                                 name="collections_title"
                                                 label="Collections section title"
@@ -694,6 +701,9 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 error={errors.new_arrivals_subtitle}
                                             />
                                         </div>
+                                        <p className="text-xs text-muted-foreground">
+                                            Featured products are managed in Products. If none are marked as featured, the latest arrivals fill this display.
+                                        </p>
                                     </div>
 
                                     <div className="space-y-4 pt-4 border-t">

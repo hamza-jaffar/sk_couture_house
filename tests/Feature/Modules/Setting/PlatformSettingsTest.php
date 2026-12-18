@@ -267,6 +267,31 @@ it('saves contact and social details', function () {
         ]);
 });
 
+it('persists editable featured product section content', function () {
+    $actor = platformSettingsActor('settings.view', 'settings.update');
+    $featuredContent = [
+        'featured_badge' => 'Selected for you',
+        'featured_title' => 'The current edit',
+        'featured_subtitle' => 'Explore the pieces we are loving right now.',
+        'featured_cta_label' => 'Discover all pieces',
+    ];
+
+    $this->actingAs($actor)
+        ->from(route('settings.platform.index'))
+        ->patch(route('settings.platform.update', 'storefront'), $featuredContent)
+        ->assertRedirect(route('settings.platform.index'));
+
+    expect(SiteSetting::query()->where('group', 'storefront')->firstOrFail()->payload)
+        ->toMatchArray($featuredContent);
+
+    $this->actingAs($actor)
+        ->get(route('settings.platform.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('settings.storefront.featured_title', $featuredContent['featured_title'])
+            ->where('settings.storefront.featured_cta_label', $featuredContent['featured_cta_label']));
+});
+
 it('encrypts the smtp password and applies the saved mail configuration', function () {
     $actor = platformSettingsActor('settings.view', 'settings.update');
 

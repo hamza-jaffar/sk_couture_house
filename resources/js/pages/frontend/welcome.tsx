@@ -18,7 +18,6 @@ interface Product {
     slug: string;
     price: number;
     sale_price: number | null;
-    stock: number;
     type: string;
     is_featured: boolean;
     images: string[];
@@ -76,13 +75,6 @@ function ProductCard({
                     </span>
                 )}
 
-                {product.stock === 0 && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-white/70 backdrop-blur-[2px]">
-                        <span className="text-xs font-semibold tracking-widest text-neutral-600 uppercase">
-                            Sold Out
-                        </span>
-                    </div>
-                )}
             </div>
 
             <div className="mt-3 space-y-1">
@@ -177,6 +169,102 @@ function SectionHeader({
                 </Link>
             )}
         </div>
+    );
+}
+
+function FeaturedProductEdit({
+    products,
+    currencyIcon,
+    badge,
+    title,
+    subtitle,
+    ctaLabel,
+}: {
+    products: Product[];
+    currencyIcon: string;
+    badge: string;
+    title: string;
+    subtitle: string;
+    ctaLabel: string;
+}) {
+    const [leadProduct, ...otherProducts] = products.slice(0, 5);
+
+    return (
+        <section className="mx-auto max-w-screen-xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+            <SectionHeader
+                badge={badge}
+                title={title}
+                subtitle={subtitle}
+                href="/collections"
+                linkLabel={ctaLabel}
+            />
+            {leadProduct ? (
+                <div className="grid gap-5 md:grid-cols-2">
+                    <Link
+                        href={`/products/${leadProduct.slug}`}
+                        className={`group relative min-h-[28rem] overflow-hidden bg-neutral-100 ${
+                            otherProducts.length === 0 ? 'md:col-span-2' : ''
+                        }`}
+                    >
+                        {leadProduct.images[0] ? (
+                            <img
+                                src={leadProduct.images[0]}
+                                alt={leadProduct.title}
+                                className="absolute inset-0 size-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                            />
+                        ) : (
+                            <div className="absolute inset-0 grid place-items-center">
+                                <ShoppingBag className="size-12 text-neutral-300" />
+                            </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                        <div className="absolute right-6 bottom-6 left-6 flex items-end justify-between gap-4 text-white sm:right-8 sm:bottom-8 sm:left-8">
+                            <div>
+                                {leadProduct.category && (
+                                    <p className="mb-2 text-[11px] font-medium tracking-[0.18em] text-white/75 uppercase">
+                                        {leadProduct.category.name}
+                                    </p>
+                                )}
+                                <h3 className="font-serif text-2xl leading-tight sm:text-3xl">
+                                    {leadProduct.title}
+                                </h3>
+                                <p className="mt-2 text-sm font-medium">
+                                    {currencyIcon}
+                                    {(leadProduct.sale_price ?? leadProduct.price).toLocaleString('en-PK')}
+                                </p>
+                            </div>
+                            <span className="grid size-11 shrink-0 place-items-center border border-white/70 transition-colors group-hover:bg-white group-hover:text-neutral-900">
+                                <ArrowRight className="size-4" />
+                            </span>
+                        </div>
+                    </Link>
+                    {otherProducts.length > 0 && (
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6">
+                            {otherProducts.map((product) => (
+                                <ProductCard
+                                    key={product.id}
+                                    product={product}
+                                    currencyIcon={currencyIcon}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </div>
+            ) : (
+                <div className="border border-neutral-200 bg-neutral-50 px-6 py-12 text-center sm:py-16">
+                    <p className="font-serif text-2xl text-neutral-900">
+                        Discover your next favorite piece.
+                    </p>
+                    <Link
+                        href="/collections"
+                        className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-neutral-900 underline underline-offset-4"
+                    >
+                        {ctaLabel}
+                        <ArrowRight className="size-4" />
+                    </Link>
+                </div>
+            )}
+        </section>
     );
 }
 
@@ -446,10 +534,14 @@ export default function Welcome({
     const featuredBadge = sf.featured_badge || 'Featured Pieces';
     const featuredTitle = sf.featured_title || 'Featured Pieces';
     const featuredSubtitle = sf.featured_subtitle || 'Handpicked styles from our latest arrivals';
+    const featuredCtaLabel = sf.featured_cta_label || 'View All Pieces';
     const collectionsTitle = sf.collections_title || 'Shop by Collection';
     const collectionsSubtitle = sf.collections_subtitle || 'Browse our curated categories';
     const newArrivalsTitle = sf.new_arrivals_title || 'New Arrivals';
     const newArrivalsSubtitle = sf.new_arrivals_subtitle || 'The freshest additions to our studio';
+    const showcaseProducts = featuredProducts.length > 0 ? featuredProducts : newArrivals;
+    const showcaseProductIds = new Set(showcaseProducts.slice(0, 5).map((product) => product.id));
+    const remainingNewArrivals = newArrivals.filter((product) => !showcaseProductIds.has(product.id));
 
     // Value Promises
     const promise1 = {
@@ -587,26 +679,14 @@ export default function Welcome({
                         </section>
                     }
                 >
-                    {featuredProducts.length > 0 && (
-                        <section className="mx-auto max-w-screen-xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-                            <SectionHeader
-                                badge={featuredBadge}
-                                title={featuredTitle}
-                                subtitle={featuredSubtitle}
-                                href="/collections"
-                                linkLabel="View All Pieces"
-                            />
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                                {featuredProducts.map((product) => (
-                                    <ProductCard
-                                        key={product.id}
-                                        product={product}
-                                        currencyIcon={currencyIcon}
-                                    />
-                                ))}
-                            </div>
-                        </section>
-                    )}
+                    <FeaturedProductEdit
+                        products={showcaseProducts}
+                        currencyIcon={currencyIcon}
+                        badge={featuredBadge}
+                        title={featuredTitle}
+                        subtitle={featuredSubtitle}
+                        ctaLabel={featuredCtaLabel}
+                    />
                 </Deferred>
 
                 {/* ── 4. Deferred Collections Grid ───────────────────────── */}
@@ -658,7 +738,7 @@ export default function Welcome({
                         </section>
                     }
                 >
-                    {newArrivals.length > 0 && (
+                    {remainingNewArrivals.length > 0 && (
                         <section className="mx-auto max-w-screen-xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20 border-t border-neutral-100">
                             <SectionHeader
                                 badge="Latest Additions"
@@ -668,7 +748,7 @@ export default function Welcome({
                                 linkLabel="Shop New Arrivals"
                             />
                             <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                                {newArrivals.map((product) => (
+                                {remainingNewArrivals.map((product) => (
                                     <ProductCard
                                         key={product.id}
                                         product={product}

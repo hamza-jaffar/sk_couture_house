@@ -72,6 +72,7 @@ export type PlatformSettings = {
         featured_badge?: string;
         featured_title?: string;
         featured_subtitle?: string;
+        featured_cta_label?: string;
         collections_title?: string;
         collections_subtitle?: string;
         new_arrivals_title?: string;

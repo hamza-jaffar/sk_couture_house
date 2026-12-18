@@ -8,14 +8,12 @@ use Inertia\Response;
 use Modules\Banner\Services\BannerService;
 use Modules\Category\Services\CategoryService;
 use Modules\Product\Models\Product;
-use Modules\Product\Services\ProductListingCache;
 
 class HomeController extends Controller
 {
     public function __construct(
         private readonly BannerService $bannerService,
         private readonly CategoryService $categoryService,
-        private readonly ProductListingCache $productCache,
     ) {}
 
     /**
@@ -29,9 +27,7 @@ class HomeController extends Controller
                 'home-banners',
             ),
             'featuredProducts' => Inertia::defer(
-                fn () => $this->productCache->rememberFeatured(
-                    fn (): array => $this->getProducts(featuredOnly: true, limit: 8)
-                ),
+                fn (): array => $this->getProducts(featuredOnly: true, limit: 8),
                 'home-featured',
             ),
             'collections' => Inertia::defer(
@@ -39,9 +35,7 @@ class HomeController extends Controller
                 'home-collections',
             ),
             'newArrivals' => Inertia::defer(
-                fn () => $this->productCache->rememberNewArrivals(
-                    fn (): array => $this->getProducts(featuredOnly: false, limit: 4)
-                ),
+                fn (): array => $this->getProducts(featuredOnly: false, limit: 4),
                 'home-new-arrivals',
             ),
         ]);
@@ -54,7 +48,6 @@ class HomeController extends Controller
     {
         $query = Product::query()
             ->where('status', 'published')
-            ->where('stock', '>', 0)
             ->with(['category:id,name,slug,order_type'])
             ->orderBy('created_at', 'desc')
             ->limit($limit);
@@ -70,7 +63,6 @@ class HomeController extends Controller
                 'slug' => $product->slug,
                 'price' => (float) $product->price,
                 'sale_price' => $product->sale_price !== null ? (float) $product->sale_price : null,
-                'stock' => (int) $product->stock,
                 'type' => $product->type,
                 'is_featured' => (bool) $product->is_featured,
                 'images' => array_map(

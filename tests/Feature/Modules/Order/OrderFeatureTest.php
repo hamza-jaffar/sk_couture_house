@@ -71,6 +71,34 @@ test('adding a whatsapp product redirects to whatsapp url', function (): void {
     expect($response->getStatusCode())->toBeIn([302, 409]);
 });
 
+test('whatsapp redirect includes all configured product options', function (): void {
+    $product = Product::factory()
+        ->variable([
+            ['name' => 'Color', 'values' => ['Ivory', 'Black']],
+            ['name' => 'Size', 'values' => ['M', 'L']],
+        ])
+        ->create([
+            'status' => 'published',
+            'price' => 8000,
+        ]);
+
+    $query = http_build_query([
+        'options' => [
+            'Color' => 'Ivory',
+            'Size' => 'M',
+        ],
+        'qty' => 2,
+    ]);
+    $response = $this->get(route('whatsapp.redirect', $product->slug).'?'.$query);
+
+    $response->assertRedirect();
+
+    $location = (string) $response->headers->get('Location');
+    parse_str((string) parse_url($location, PHP_URL_QUERY), $whatsappQuery);
+
+    expect($whatsappQuery['text'] ?? '')->toContain('Color: Ivory, Size: M');
+});
+
 test('can update and remove item in cart', function (): void {
     $product = Product::factory()->create([
         'status' => 'published',
