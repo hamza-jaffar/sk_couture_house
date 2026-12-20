@@ -87,6 +87,11 @@ export type OrderStatusOption = {
     color: string;
 };
 
+export type PaymentStatusOption = {
+    value: string;
+    label: string;
+};
+
 export type PaginatedOrders = {
     data: Order[];
     current_page: number;

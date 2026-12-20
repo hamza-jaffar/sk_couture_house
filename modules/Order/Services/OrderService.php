@@ -11,7 +11,10 @@ use InvalidArgumentException;
 use Modules\Coupon\Models\Coupon;
 use Modules\Coupon\Services\CouponListingCache;
 use Modules\Order\Enum\OrderStatusEnum;
+use Modules\Order\Enum\PaymentStatusEnum;
 use Modules\Order\Jobs\SendOrderConfirmationEmail;
+use Modules\Order\Jobs\SendOrderPaymentStatusUpdateEmail;
+use Modules\Order\Jobs\SendOrderStatusUpdateEmail;
 use Modules\Order\Models\Order;
 use Modules\Product\Models\Product;
 use Modules\Setting\Services\SiteSettingService;
@@ -207,8 +210,6 @@ class OrderService
             throw new InvalidArgumentException("Invalid order status: {$status}");
         }
 
-        $this->listingCache->invalidateAfterCommit();
-
         return DB::transaction(function () use ($order, $statusEnum): Order {
             /** @var Order $lockedOrder */
             $lockedOrder = Order::query()
@@ -216,11 +217,76 @@ class OrderService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $lockedOrder->update([
-                'status' => $statusEnum->value,
-            ]);
+            if ($lockedOrder->status === $statusEnum) {
+                return $lockedOrder->load('items');
+            }
 
-            return $lockedOrder->load('items');
+            $updates = [
+                'status' => $statusEnum->value,
+            ];
+            if ($statusEnum === OrderStatusEnum::REFUNDED) {
+                $updates['payment_status'] = PaymentStatusEnum::REFUNDED->value;
+            }
+            $paymentStatusChanged = $statusEnum === OrderStatusEnum::REFUNDED
+                && $lockedOrder->payment_status !== PaymentStatusEnum::REFUNDED->value;
+
+            $lockedOrder->update($updates);
+            $this->listingCache->invalidateAfterCommit();
+
+            $updatedOrder = $lockedOrder->load('items');
+            if ($paymentStatusChanged) {
+                DB::afterCommit(
+                    fn () => SendOrderPaymentStatusUpdateEmail::dispatch(
+                        $updatedOrder,
+                        PaymentStatusEnum::REFUNDED,
+                    ),
+                );
+            }
+
+            if (in_array($statusEnum, [
+                OrderStatusEnum::CONFIRMED,
+                OrderStatusEnum::SHIPPED,
+                OrderStatusEnum::CANCELLED,
+                OrderStatusEnum::REFUNDED,
+            ], true)) {
+                DB::afterCommit(
+                    fn () => SendOrderStatusUpdateEmail::dispatch($updatedOrder, $statusEnum),
+                );
+            }
+
+            return $updatedOrder;
+        });
+    }
+
+    public function updatePaymentStatus(Order $order, string $paymentStatus): Order
+    {
+        $paymentStatusEnum = PaymentStatusEnum::tryFrom($paymentStatus);
+        if (! $paymentStatusEnum) {
+            throw new InvalidArgumentException("Invalid payment status: {$paymentStatus}");
+        }
+
+        return DB::transaction(function () use ($order, $paymentStatusEnum): Order {
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()
+                ->whereKey($order->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedOrder->payment_status === $paymentStatusEnum->value) {
+                return $lockedOrder->load('items');
+            }
+
+            $lockedOrder->update([
+                'payment_status' => $paymentStatusEnum->value,
+            ]);
+            $this->listingCache->invalidateAfterCommit();
+
+            $updatedOrder = $lockedOrder->load('items');
+            DB::afterCommit(
+                fn () => SendOrderPaymentStatusUpdateEmail::dispatch($updatedOrder, $paymentStatusEnum),
+            );
+
+            return $updatedOrder;
         });
     }
 

@@ -40,4 +40,8 @@ Route::prefix('dashboard/orders')->name('dashboard.orders.')->middleware(['auth'
     Route::patch('/{order}/status', [OrderController::class, 'updateStatus'])
         ->middleware('can:orders.update')
         ->name('update-status');
+
+    Route::patch('/{order}/payment-status', [OrderController::class, 'updatePaymentStatus'])
+        ->middleware('can:orders.update')
+        ->name('update-payment-status');
 });

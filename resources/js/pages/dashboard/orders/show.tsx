@@ -7,8 +7,16 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import type { Order, OrderStatusOption } from '@/types/orders';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    updatePaymentStatus,
+    updateStatus,
+} from '@/actions/Modules/Order/Http/Controllers/OrderController';
+import type {
+    Order,
+    OrderStatusOption,
+    PaymentStatusOption,
+} from '@/types/orders';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     Check,
@@ -21,18 +29,30 @@ import {
     ShoppingBag,
     User,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface Props {
     order: Order;
     statusOptions: OrderStatusOption[];
+    paymentStatusOptions: PaymentStatusOption[];
 }
 
-export default function OrderShow({ order, statusOptions }: Props) {
+export default function OrderShow({
+    order,
+    statusOptions,
+    paymentStatusOptions,
+}: Props) {
     const [selectedStatus, setSelectedStatus] = useState<string>(order.status);
-    const { patch, processing } = useForm({
-        status: order.status,
-    });
+    const [selectedPaymentStatus, setSelectedPaymentStatus] = useState<string>(
+        order.payment_status,
+    );
+    const [updatingStatus, setUpdatingStatus] = useState(false);
+    const [updatingPaymentStatus, setUpdatingPaymentStatus] = useState(false);
+
+    useEffect(() => {
+        setSelectedStatus(order.status);
+        setSelectedPaymentStatus(order.payment_status);
+    }, [order.payment_status, order.status]);
 
     const formatPrice = (amount: number) => {
         return `${order.currency_icon ?? 'Rs.'}${amount.toLocaleString('en-PK', {
@@ -44,10 +64,25 @@ export default function OrderShow({ order, statusOptions }: Props) {
     const handleStatusUpdate = (e: React.FormEvent) => {
         e.preventDefault();
         router.patch(
-            `/dashboard/orders/${order.order_number}/status`,
+            updateStatus.url(order.order_number),
             { status: selectedStatus },
             {
                 preserveScroll: true,
+                onStart: () => setUpdatingStatus(true),
+                onFinish: () => setUpdatingStatus(false),
+            },
+        );
+    };
+
+    const handlePaymentStatusUpdate = (e: React.FormEvent) => {
+        e.preventDefault();
+        router.patch(
+            updatePaymentStatus.url(order.order_number),
+            { payment_status: selectedPaymentStatus },
+            {
+                preserveScroll: true,
+                onStart: () => setUpdatingPaymentStatus(true),
+                onFinish: () => setUpdatingPaymentStatus(false),
             }
         );
     };
@@ -127,7 +162,11 @@ export default function OrderShow({ order, statusOptions }: Props) {
                         <Select
                             items={statusOptions}
                             value={selectedStatus}
-                            onValueChange={(val) => setSelectedStatus(val)}
+                            onValueChange={(val) => {
+                                if (typeof val === 'string') {
+                                    setSelectedStatus(val);
+                                }
+                            }}
                         >
                             <SelectTrigger className="h-8 text-xs font-medium">
                                 <SelectValue />
@@ -144,9 +183,9 @@ export default function OrderShow({ order, statusOptions }: Props) {
                     <Button
                         type="submit"
                         size="sm"
-                        disabled={selectedStatus === order.status || processing}
+                        disabled={selectedStatus === order.status || updatingStatus}
                     >
-                        Save
+                        {updatingStatus ? 'Saving...' : 'Save'}
                     </Button>
                 </form>
             </div>
@@ -336,12 +375,6 @@ export default function OrderShow({ order, statusOptions }: Props) {
                                     {order.payment_method?.replace(/_/g, ' ') ?? 'Cash on Delivery'}
                                 </span>
                             </div>
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">Payment Status</span>
-                                <span className="font-semibold text-foreground capitalize">
-                                    {order.payment_status}
-                                </span>
-                            </div>
                             <div className="flex justify-between border-t pt-2">
                                 <span className="text-muted-foreground">Amount</span>
                                 <span className="font-bold text-foreground">
@@ -349,6 +382,57 @@ export default function OrderShow({ order, statusOptions }: Props) {
                                 </span>
                             </div>
                         </div>
+
+                        <form
+                            onSubmit={handlePaymentStatusUpdate}
+                            className="mt-4 grid gap-3 border-t pt-4"
+                        >
+                            <label
+                                htmlFor="order-payment-status"
+                                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                            >
+                                Payment status
+                            </label>
+                            <Select
+                                items={paymentStatusOptions}
+                                value={selectedPaymentStatus}
+                                onValueChange={(value) => {
+                                    if (typeof value === 'string') {
+                                        setSelectedPaymentStatus(value);
+                                    }
+                                }}
+                            >
+                                <SelectTrigger
+                                    id="order-payment-status"
+                                    className="w-full"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {paymentStatusOptions.map((option) => (
+                                        <SelectItem
+                                            key={option.value}
+                                            value={option.value}
+                                        >
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Button
+                                type="submit"
+                                size="sm"
+                                disabled={
+                                    selectedPaymentStatus === order.payment_status ||
+                                    updatingPaymentStatus
+                                }
+                                className="w-full"
+                            >
+                                {updatingPaymentStatus
+                                    ? 'Saving...'
+                                    : 'Update payment status'}
+                            </Button>
+                        </form>
                     </div>
                 </div>
             </div>

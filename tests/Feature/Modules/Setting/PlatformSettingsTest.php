@@ -228,6 +228,7 @@ it('saves contact and social details', function () {
         ->from(route('settings.platform.index'))
         ->patch(route('settings.platform.update', 'contact'), [
             'email' => 'hello@example.test',
+            'order_notification_email' => 'orders@example.test',
             'phone' => '+1 555 0100',
             'alternate_phone' => '',
             'address' => '1 Market Street',
@@ -256,6 +257,7 @@ it('saves contact and social details', function () {
     expect(SiteSetting::query()->where('group', 'contact')->firstOrFail()->payload)
         ->toMatchArray([
             'email' => 'hello@example.test',
+            'order_notification_email' => 'orders@example.test',
             'city' => 'My Custom City',
             'region' => 'My Custom Region',
             'country' => 'My Custom Country',

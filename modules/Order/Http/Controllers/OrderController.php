@@ -6,7 +6,9 @@ use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Order\Enum\OrderStatusEnum;
+use Modules\Order\Enum\PaymentStatusEnum;
 use Modules\Order\Http\Requests\OrderIndexRequest;
+use Modules\Order\Http\Requests\UpdateOrderPaymentStatusRequest;
 use Modules\Order\Http\Requests\UpdateOrderStatusRequest;
 use Modules\Order\Models\Order;
 use Modules\Order\Services\OrderService;
@@ -56,6 +58,7 @@ class OrderController
         return Inertia::render('dashboard/orders/show', [
             'order' => $this->orderService->presentOrder($order),
             'statusOptions' => OrderStatusEnum::options(),
+            'paymentStatusOptions' => PaymentStatusEnum::options(),
         ]);
     }
 
@@ -67,5 +70,14 @@ class OrderController
         $this->orderService->updateStatus($order, $request->validated('status'));
 
         return redirect()->back()->with('success', "Order #{$order->order_number} status updated.");
+    }
+
+    public function updatePaymentStatus(
+        UpdateOrderPaymentStatusRequest $request,
+        Order $order,
+    ): RedirectResponse {
+        $this->orderService->updatePaymentStatus($order, $request->validated('payment_status'));
+
+        return redirect()->back()->with('success', "Order #{$order->order_number} payment status updated.");
     }
 }

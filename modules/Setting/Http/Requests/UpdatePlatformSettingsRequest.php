@@ -92,6 +92,7 @@ class UpdatePlatformSettingsRequest extends FormRequest
             ],
             'contact' => [
                 'email' => ['nullable', 'email', 'max:255'],
+                'order_notification_email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:40'],
                 'alternate_phone' => ['nullable', 'string', 'max:40'],
                 'whatsapp_number' => ['nullable', 'string', 'max:40'],

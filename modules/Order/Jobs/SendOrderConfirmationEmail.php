@@ -28,21 +28,33 @@ class SendOrderConfirmationEmail implements ShouldQueue
 
     public function handle(SiteSettingService $settings): void
     {
-        if (blank($this->order->customer_email)) {
+        $contact = $settings->all()['contact'];
+        $adminEmail = $contact['order_notification_email'] ?: $contact['email'];
+        $emails = [];
+
+        foreach ([$this->order->customer_email, $adminEmail] as $email) {
+            if (is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $emails[strtolower($email)] = $email;
+            }
+        }
+
+        if ($emails === []) {
+            Log::warning("No valid recipients configured for order {$this->order->order_number} email.");
+
             return;
         }
 
         try {
             $settings->applyMailConfiguration();
 
-            Mail::to($this->order->customer_email)
-                ->send(new OrderConfirmationMail($this->order));
+            foreach ($emails as $email) {
+                Mail::to($email)->send(new OrderConfirmationMail($this->order));
+            }
 
-            Log::info("Order confirmation email sent successfully for order: {$this->order->order_number}");
+            Log::info("Order confirmation emails sent successfully for order: {$this->order->order_number}");
         } catch (Throwable $e) {
-            Log::error("Failed to send order confirmation email for order {$this->order->order_number}: {$e->getMessage()}", [
+            Log::error("Failed to send order confirmation emails for order {$this->order->order_number}: {$e->getMessage()}", [
                 'order_id' => $this->order->id,
-                'email' => $this->order->customer_email,
                 'exception' => $e,
             ]);
 

@@ -867,6 +867,15 @@ export default function Settings({ settings, selectedTab }: Props) {
                                             error={errors.email}
                                         />
                                         <TextField
+                                            id="contact-order-notification-email"
+                                            name="order_notification_email"
+                                            label="Order notification email"
+                                            type="email"
+                                            value={settings.contact.order_notification_email}
+                                            placeholder={settings.contact.email || 'admin@example.com'}
+                                            error={errors.order_notification_email}
+                                        />
+                                        <TextField
                                             id="contact-phone"
                                             name="phone"
                                             label="Phone"

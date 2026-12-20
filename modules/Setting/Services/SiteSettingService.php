@@ -270,6 +270,7 @@ class SiteSettingService
             ],
             'contact' => [
                 'email' => '',
+                'order_notification_email' => '',
                 'phone' => '',
                 'alternate_phone' => '',
                 'whatsapp_number' => '',

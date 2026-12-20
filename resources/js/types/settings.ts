@@ -15,6 +15,7 @@ export type PlatformSettings = {
     };
     contact: {
         email: string;
+        order_notification_email: string;
         phone: string;
         alternate_phone: string;
         whatsapp_number: string;

@@ -1,13 +1,22 @@
 <?php
 
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Modules\Category\Enum\OrderTypeEnum;
 use Modules\Category\Models\Category;
 use Modules\Order\Enum\OrderStatusEnum;
+use Modules\Order\Enum\PaymentStatusEnum;
 use Modules\Order\Jobs\SendOrderConfirmationEmail;
+use Modules\Order\Jobs\SendOrderPaymentStatusUpdateEmail;
+use Modules\Order\Jobs\SendOrderStatusUpdateEmail;
+use Modules\Order\Mail\OrderConfirmationMail;
+use Modules\Order\Mail\OrderPaymentStatusUpdateMail;
+use Modules\Order\Mail\OrderStatusUpdateMail;
 use Modules\Order\Models\Order;
 use Modules\Order\Services\CartService;
 use Modules\Product\Models\Product;
+use Modules\Setting\Models\SiteSetting;
+use Modules\Setting\Services\SiteSettingService;
 use Modules\User\Models\Role;
 use Modules\User\Models\User;
 use Spatie\Permission\Models\Permission;
@@ -130,6 +139,41 @@ test('can update and remove item in cart', function (): void {
     expect($cartService->cartCount())->toBe(0);
 });
 
+test('admin can update payment status', function (): void {
+    Queue::fake([SendOrderPaymentStatusUpdateEmail::class]);
+    $order = Order::factory()->create([
+        'payment_status' => PaymentStatusEnum::PENDING->value,
+    ]);
+
+    $response = $this->actingAs($this->admin)->patch(
+        route('dashboard.orders.update-payment-status', $order->order_number),
+        ['payment_status' => PaymentStatusEnum::PAID->value],
+    );
+
+    $response->assertRedirect();
+    expect($order->fresh()->payment_status)->toBe(PaymentStatusEnum::PAID->value);
+    Queue::assertPushed(
+        SendOrderPaymentStatusUpdateEmail::class,
+        fn (SendOrderPaymentStatusUpdateEmail $job): bool => $job->paymentStatus === PaymentStatusEnum::PAID,
+    );
+});
+
+test('payment status updates reject unsupported values', function (): void {
+    $order = Order::factory()->create([
+        'payment_status' => PaymentStatusEnum::PENDING->value,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->from(route('dashboard.orders.show', $order->order_number))
+        ->patch(route('dashboard.orders.update-payment-status', $order->order_number), [
+            'payment_status' => 'unknown',
+        ])
+        ->assertRedirect(route('dashboard.orders.show', $order->order_number))
+        ->assertSessionHasErrors('payment_status');
+
+    expect($order->fresh()->payment_status)->toBe(PaymentStatusEnum::PENDING->value);
+});
+
 test('checkout stores order, clears cart, and queues email confirmation', function (): void {
     Queue::fake([SendOrderConfirmationEmail::class]);
 
@@ -175,6 +219,7 @@ test('checkout stores order, clears cart, and queues email confirmation', functi
 });
 
 test('admin can view and update order status', function (): void {
+    Queue::fake([SendOrderStatusUpdateEmail::class, SendOrderPaymentStatusUpdateEmail::class]);
     $order = Order::factory()->create([
         'status' => OrderStatusEnum::PENDING->value,
     ]);
@@ -192,6 +237,147 @@ test('admin can view and update order status', function (): void {
 
     $response->assertRedirect();
     expect($order->fresh()->status)->toBe(OrderStatusEnum::CONFIRMED);
+    Queue::assertPushed(SendOrderStatusUpdateEmail::class, fn (SendOrderStatusUpdateEmail $job): bool => $job->status === OrderStatusEnum::CONFIRMED);
+});
+
+test('sends status update emails for confirmed shipped cancelled and refunded changes', function (): void {
+    Queue::fake([SendOrderStatusUpdateEmail::class, SendOrderPaymentStatusUpdateEmail::class]);
+    $order = Order::factory()->create([
+        'status' => OrderStatusEnum::PENDING->value,
+        'payment_status' => PaymentStatusEnum::PENDING->value,
+    ]);
+    $statuses = [
+        OrderStatusEnum::CONFIRMED,
+        OrderStatusEnum::SHIPPED,
+        OrderStatusEnum::CANCELLED,
+        OrderStatusEnum::REFUNDED,
+    ];
+
+    foreach ($statuses as $status) {
+        $this->actingAs($this->admin)->patch(
+            route('dashboard.orders.update-status', $order->order_number),
+            ['status' => $status->value],
+        )->assertRedirect();
+
+        Queue::assertPushed(
+            SendOrderStatusUpdateEmail::class,
+            fn (SendOrderStatusUpdateEmail $job): bool => $job->status === $status,
+        );
+        if ($status === OrderStatusEnum::REFUNDED) {
+            Queue::assertPushed(
+                SendOrderPaymentStatusUpdateEmail::class,
+                fn (SendOrderPaymentStatusUpdateEmail $job): bool => $job->paymentStatus === PaymentStatusEnum::REFUNDED,
+            );
+        }
+    }
+
+    expect($order->fresh()->status)->toBe(OrderStatusEnum::REFUNDED)
+        ->and($order->fresh()->payment_status)->toBe(PaymentStatusEnum::REFUNDED->value);
+});
+
+test('order confirmation emails are sent separately to customer and configured admin', function (): void {
+    Mail::fake();
+    SiteSetting::query()->create([
+        'group' => 'contact',
+        'payload' => [
+            'email' => 'store@example.test',
+            'order_notification_email' => 'orders@example.test',
+        ],
+    ]);
+    $order = Order::factory()->create([
+        'customer_email' => 'customer@example.test',
+    ]);
+
+    (new SendOrderConfirmationEmail($order))->handle(app(SiteSettingService::class));
+
+    Mail::assertSent(
+        OrderConfirmationMail::class,
+        fn (OrderConfirmationMail $mail): bool => $mail->hasTo('customer@example.test'),
+    );
+    Mail::assertSent(
+        OrderConfirmationMail::class,
+        fn (OrderConfirmationMail $mail): bool => $mail->hasTo('orders@example.test'),
+    );
+});
+
+test('order status email is sent separately to customer and configured admin', function (): void {
+    Mail::fake();
+    SiteSetting::query()->create([
+        'group' => 'contact',
+        'payload' => [
+            'email' => 'store@example.test',
+            'order_notification_email' => 'orders@example.test',
+        ],
+    ]);
+    $order = Order::factory()->create([
+        'customer_email' => 'customer@example.test',
+    ]);
+
+    (new SendOrderStatusUpdateEmail($order, OrderStatusEnum::SHIPPED))
+        ->handle(app(SiteSettingService::class));
+
+    Mail::assertSent(
+        OrderStatusUpdateMail::class,
+        fn (OrderStatusUpdateMail $mail): bool => $mail->hasTo('customer@example.test')
+            && $mail->status === OrderStatusEnum::SHIPPED,
+    );
+    Mail::assertSent(
+        OrderStatusUpdateMail::class,
+        fn (OrderStatusUpdateMail $mail): bool => $mail->hasTo('orders@example.test')
+            && $mail->status === OrderStatusEnum::SHIPPED,
+    );
+});
+
+test('order status email shares the order confirmation layout', function (): void {
+    $order = Order::factory()->create();
+
+    $html = (new OrderStatusUpdateMail($order, OrderStatusEnum::SHIPPED))->render();
+
+    expect($html)
+        ->toContain('SK COUTURE HOUSE')
+        ->toContain('Order Update')
+        ->toContain('Delivery Details')
+        ->toContain('Grand Total')
+        ->toContain('Payment Method')
+        ->toContain('New status')
+        ->toContain('Shipped');
+});
+
+test('payment status update email is sent separately to customer and configured admin', function (): void {
+    Mail::fake();
+    SiteSetting::query()->create([
+        'group' => 'contact',
+        'payload' => [
+            'email' => 'store@example.test',
+            'order_notification_email' => 'orders@example.test',
+        ],
+    ]);
+    $order = Order::factory()->create([
+        'customer_email' => 'customer@example.test',
+    ]);
+
+    (new SendOrderPaymentStatusUpdateEmail($order, PaymentStatusEnum::PAID))
+        ->handle(app(SiteSettingService::class));
+
+    Mail::assertSent(
+        OrderPaymentStatusUpdateMail::class,
+        fn (OrderPaymentStatusUpdateMail $mail): bool => $mail->hasTo('customer@example.test')
+            && $mail->paymentStatus === PaymentStatusEnum::PAID,
+    );
+    Mail::assertSent(
+        OrderPaymentStatusUpdateMail::class,
+        fn (OrderPaymentStatusUpdateMail $mail): bool => $mail->hasTo('orders@example.test')
+            && $mail->paymentStatus === PaymentStatusEnum::PAID,
+    );
+
+    $html = (new OrderPaymentStatusUpdateMail($order, PaymentStatusEnum::PAID))->render();
+    expect($html)
+        ->toContain('SK COUTURE HOUSE')
+        ->toContain('Payment Update')
+        ->toContain('Delivery Details')
+        ->toContain('Grand Total')
+        ->toContain('Payment status')
+        ->toContain('Paid');
 });
 
 test('guest cannot access dashboard orders', function (): void {
