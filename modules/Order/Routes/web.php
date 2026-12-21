@@ -60,4 +60,12 @@ Route::prefix('dashboard/orders')->name('dashboard.orders.')->middleware(['auth'
     Route::post('/{order}/pending-payment-received', [OrderController::class, 'receivePendingPayment'])
         ->middleware('can:orders.update')
         ->name('receive-pending-payment');
+
+    Route::post('/{order}/cod-upfront-received', [OrderController::class, 'receiveCodUpfrontPayment'])
+        ->middleware('can:orders.update')
+        ->name('receive-cod-upfront-payment');
+
+    Route::post('/{order}/cod-payment-received', [OrderController::class, 'receiveCodPayment'])
+        ->middleware('can:orders.update')
+        ->name('receive-cod-payment');
 });

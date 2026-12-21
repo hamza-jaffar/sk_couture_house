@@ -34,6 +34,7 @@ interface Product {
     is_featured: boolean;
     images: string[];
     brand: string;
+    order_type?: string;
     category: { name: string; slug: string } | null;
 }
 
@@ -84,6 +85,7 @@ function formatPrice(price: number): string {
 function ProductCard({ product }: { product: Product }) {
     const [activeIdx, setActiveIdx] = useState(0);
     const images = product.images;
+    const isWhatsApp = product.order_type === 'whatsapp';
 
     return (
         <Link href={`/products/${product.slug}`} className="group block">
@@ -106,7 +108,7 @@ function ProductCard({ product }: { product: Product }) {
                     </>
                 ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                        <span className="text-xs uppercase tracking-widest text-neutral-400">
+                        <span className="text-xs tracking-widest text-neutral-400 uppercase">
                             No Image
                         </span>
                     </div>
@@ -125,7 +127,9 @@ function ProductCard({ product }: { product: Product }) {
                                 aria-label={`Image ${i + 1}`}
                                 className={[
                                     'h-1.5 rounded-full transition-all duration-200',
-                                    i === activeIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/60',
+                                    i === activeIdx
+                                        ? 'w-4 bg-white'
+                                        : 'w-1.5 bg-white/60',
                                 ].join(' ')}
                             />
                         ))}
@@ -135,26 +139,32 @@ function ProductCard({ product }: { product: Product }) {
 
             {/* Info */}
             <div className="mt-3 space-y-0.5">
-                <p className="line-clamp-2 text-sm font-semibold leading-snug text-neutral-900">
+                <p className="line-clamp-2 text-sm leading-snug font-semibold text-neutral-900">
                     {product.title}
                 </p>
                 <p className="text-xs text-neutral-500">{product.brand}</p>
-                <div className="flex items-baseline gap-2 pt-0.5">
-                    {product.sale_price !== null ? (
-                        <>
+                {isWhatsApp ? (
+                    <p className="pt-0.5 text-sm font-semibold text-neutral-700">
+                        Price on WhatsApp
+                    </p>
+                ) : (
+                    <div className="flex items-baseline gap-2 pt-0.5">
+                        {product.sale_price !== null ? (
+                            <>
+                                <span className="text-sm font-semibold text-neutral-900">
+                                    {formatPrice(product.sale_price)}
+                                </span>
+                                <span className="text-xs text-neutral-400 line-through">
+                                    {formatPrice(product.price)}
+                                </span>
+                            </>
+                        ) : (
                             <span className="text-sm font-semibold text-neutral-900">
-                                {formatPrice(product.sale_price)}
-                            </span>
-                            <span className="text-xs text-neutral-400 line-through">
                                 {formatPrice(product.price)}
                             </span>
-                        </>
-                    ) : (
-                        <span className="text-sm font-semibold text-neutral-900">
-                            {formatPrice(product.price)}
-                        </span>
-                    )}
-                </div>
+                        )}
+                    </div>
+                )}
             </div>
         </Link>
     );
@@ -215,8 +225,12 @@ function PriceRangeSlider({
     slug: string;
     filters: Filters;
 }) {
-    const [minVal, setMinVal] = useState(Number(filters.min_price ?? PRICE_MIN));
-    const [maxVal, setMaxVal] = useState(Number(filters.max_price ?? PRICE_MAX));
+    const [minVal, setMinVal] = useState(
+        Number(filters.min_price ?? PRICE_MIN),
+    );
+    const [maxVal, setMaxVal] = useState(
+        Number(filters.max_price ?? PRICE_MAX),
+    );
 
     const minPercent = ((minVal - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100;
     const maxPercent = ((maxVal - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100;
@@ -225,7 +239,8 @@ function PriceRangeSlider({
         (min: number, max: number) => {
             const params: Record<string, string> = {};
             if (filters.sort) params.sort = filters.sort;
-            if (filters.availability) params.availability = filters.availability;
+            if (filters.availability)
+                params.availability = filters.availability;
             if (min > PRICE_MIN) params.min_price = String(min);
             if (max < PRICE_MAX) params.max_price = String(max);
 
@@ -244,7 +259,10 @@ function PriceRangeSlider({
                 {/* coloured fill between thumbs */}
                 <div
                     className="absolute h-full rounded-full bg-neutral-900"
-                    style={{ left: `${minPercent}%`, right: `${100 - maxPercent}%` }}
+                    style={{
+                        left: `${minPercent}%`,
+                        right: `${100 - maxPercent}%`,
+                    }}
                 />
 
                 {/* Min thumb */}
@@ -255,7 +273,10 @@ function PriceRangeSlider({
                     step={500}
                     value={minVal}
                     onChange={(e) => {
-                        const v = Math.min(Number(e.target.value), maxVal - 500);
+                        const v = Math.min(
+                            Number(e.target.value),
+                            maxVal - 500,
+                        );
                         setMinVal(v);
                     }}
                     onMouseUp={() => apply(minVal, maxVal)}
@@ -272,7 +293,10 @@ function PriceRangeSlider({
                     step={500}
                     value={maxVal}
                     onChange={(e) => {
-                        const v = Math.max(Number(e.target.value), minVal + 500);
+                        const v = Math.max(
+                            Number(e.target.value),
+                            minVal + 500,
+                        );
                         setMaxVal(v);
                     }}
                     onMouseUp={() => apply(minVal, maxVal)}
@@ -293,18 +317,13 @@ function PriceRangeSlider({
 
 // ─── Filters Sidebar ──────────────────────────────────────────────────────────
 
-function FiltersSidebar({
-    filters,
-    slug,
-}: {
-    filters: Filters;
-    slug: string;
-}) {
+function FiltersSidebar({ filters, slug }: { filters: Filters; slug: string }) {
     const applyFilter = useCallback(
         (key: string, value: string | null) => {
             const updated: Record<string, string> = {};
             if (filters.sort) updated.sort = filters.sort;
-            if (filters.availability) updated.availability = filters.availability;
+            if (filters.availability)
+                updated.availability = filters.availability;
             if (filters.min_price) updated.min_price = filters.min_price;
             if (filters.max_price) updated.max_price = filters.max_price;
 
@@ -330,16 +349,28 @@ function FiltersSidebar({
                         { value: 'in_stock', label: 'In Stock' },
                         { value: 'out_of_stock', label: 'Out of Stock' },
                     ].map((opt) => (
-                        <label key={opt.value} className="flex cursor-pointer items-center gap-2.5">
+                        <label
+                            key={opt.value}
+                            className="flex cursor-pointer items-center gap-2.5"
+                        >
                             <input
                                 type="radio"
                                 name="availability"
                                 value={opt.value}
-                                checked={(filters.availability ?? '') === opt.value}
-                                onChange={() => applyFilter('availability', opt.value || null)}
+                                checked={
+                                    (filters.availability ?? '') === opt.value
+                                }
+                                onChange={() =>
+                                    applyFilter(
+                                        'availability',
+                                        opt.value || null,
+                                    )
+                                }
                                 className="h-4 w-4 cursor-pointer accent-neutral-900"
                             />
-                            <span className="text-sm text-neutral-700">{opt.label}</span>
+                            <span className="text-sm text-neutral-700">
+                                {opt.label}
+                            </span>
                         </label>
                     ))}
                 </div>
@@ -355,10 +386,17 @@ function FiltersSidebar({
 
 // ─── Sort Dropdown ────────────────────────────────────────────────────────────
 
-function SortDropdown({ current, slug }: { current: string | undefined; slug: string }) {
+function SortDropdown({
+    current,
+    slug,
+}: {
+    current: string | undefined;
+    slug: string;
+}) {
     const [open, setOpen] = useState(false);
     const selectedLabel =
-        SORT_OPTIONS.find((o) => o.value === (current ?? 'best_sellers'))?.label ?? 'Best Sellers';
+        SORT_OPTIONS.find((o) => o.value === (current ?? 'best_sellers'))
+            ?.label ?? 'Best Sellers';
 
     const select = (value: string) => {
         setOpen(false);
@@ -373,14 +411,19 @@ function SortDropdown({ current, slug }: { current: string | undefined; slug: st
                 className="flex items-center gap-1.5 text-sm transition-colors hover:text-neutral-900"
             >
                 <span className="font-medium text-neutral-500">Sort by:</span>
-                <span className="font-semibold text-neutral-800">{selectedLabel}</span>
+                <span className="font-semibold text-neutral-800">
+                    {selectedLabel}
+                </span>
                 <ChevronDown className="h-4 w-4 text-neutral-500" />
             </button>
 
             {open && (
                 <>
-                    <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-                    <div className="absolute right-0 top-full z-20 mt-1.5 min-w-48 border border-neutral-200 bg-white shadow-lg">
+                    <div
+                        className="fixed inset-0 z-10"
+                        onClick={() => setOpen(false)}
+                    />
+                    <div className="absolute top-full right-0 z-20 mt-1.5 min-w-48 border border-neutral-200 bg-white shadow-lg">
                         {SORT_OPTIONS.map((opt) => (
                             <button
                                 key={opt.value}
@@ -434,7 +477,8 @@ function ProductsSection({
             {/* Bar: count + sort */}
             <div className="mb-5 flex items-center justify-between gap-4">
                 <p className="text-sm text-neutral-600">
-                    {products.total} {products.total === 1 ? 'product' : 'products'}
+                    {products.total}{' '}
+                    {products.total === 1 ? 'product' : 'products'}
                 </p>
                 <SortDropdown current={filters.sort} slug={collection.slug} />
             </div>
@@ -475,7 +519,11 @@ function ProductsSection({
     );
 }
 
-export default function CollectionsShow({ collection, products, filters }: Props) {
+export default function CollectionsShow({
+    collection,
+    products,
+    filters,
+}: Props) {
     // Banner: prefer dedicated banner, fall back to category image
     const bannerSrc = collection.banner_url ?? collection.image_url;
 
@@ -496,7 +544,9 @@ export default function CollectionsShow({ collection, products, filters }: Props
         <>
             <SeoHead
                 title={collection.meta_title || collection.name}
-                description={collection.meta_description || collection.description}
+                description={
+                    collection.meta_description || collection.description
+                }
                 keywords={collection.meta_keywords}
                 ogImage={collection.banner_url || collection.image_url}
                 ogType="website"
@@ -536,7 +586,6 @@ export default function CollectionsShow({ collection, products, filters }: Props
             `}</style>
 
             <div className="min-h-screen overflow-x-hidden bg-white text-neutral-900">
-
                 {/* Hero Banner — banner_url first, falls back to image_url */}
                 {bannerSrc && (
                     <div className="relative w-full">
@@ -553,7 +602,9 @@ export default function CollectionsShow({ collection, products, filters }: Props
                     <nav className="mb-6 flex flex-wrap items-center gap-1 text-sm text-neutral-500">
                         {crumbs.map((crumb, i) => (
                             <span key={i} className="flex items-center gap-1">
-                                {i > 0 && <span className="text-neutral-300">/</span>}
+                                {i > 0 && (
+                                    <span className="text-neutral-300">/</span>
+                                )}
                                 {crumb.href ? (
                                     <Link
                                         href={crumb.href}
@@ -585,7 +636,10 @@ export default function CollectionsShow({ collection, products, filters }: Props
 
                     {/* Filters + Products */}
                     <div className="flex flex-col gap-8 lg:flex-row lg:gap-12">
-                        <FiltersSidebar filters={filters} slug={collection.slug} />
+                        <FiltersSidebar
+                            filters={filters}
+                            slug={collection.slug}
+                        />
 
                         <Deferred
                             data="products"
@@ -596,9 +650,11 @@ export default function CollectionsShow({ collection, products, filters }: Props
                                         <div className="h-4 w-32 animate-pulse bg-neutral-200" />
                                     </div>
                                     <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
-                                        {Array.from({ length: 8 }).map((_, i) => (
-                                            <ProductCardSkeleton key={i} />
-                                        ))}
+                                        {Array.from({ length: 8 }).map(
+                                            (_, i) => (
+                                                <ProductCardSkeleton key={i} />
+                                            ),
+                                        )}
                                     </div>
                                 </div>
                             }

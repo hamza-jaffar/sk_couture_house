@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
@@ -144,6 +145,7 @@ test('can update and remove item in cart', function (): void {
 test('admin can update payment status', function (): void {
     Queue::fake([SendOrderPaymentStatusUpdateEmail::class]);
     $order = Order::factory()->create([
+        'payment_method' => 'bank_transfer',
         'payment_status' => PaymentStatusEnum::PENDING->value,
     ]);
 
@@ -162,6 +164,20 @@ test('admin can update payment status', function (): void {
 
 test('admin can create a WhatsApp order with an upfront payment and customer-only confirmation', function (): void {
     Queue::fake([SendOrderConfirmationEmail::class]);
+    SiteSetting::query()->create([
+        'group' => 'payments',
+        'payload' => [
+            'cod_upfront_percentage' => 35,
+            'cod_payment_message' => 'Pay {upfront_percentage}% now.',
+        ],
+    ]);
+    Cache::forget('platform-settings');
+
+    $this->actingAs($this->admin)
+        ->get(route('dashboard.orders.create'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('upfrontPercentage', 35));
 
     $response = $this->actingAs($this->admin)->post(route('dashboard.orders.store'), [
         'customer_name' => 'Aisha Khan',
@@ -187,6 +203,7 @@ test('admin can create a WhatsApp order with an upfront payment and customer-onl
     expect($order->type)->toBe('whatsapp')
         ->and((float) $order->total)->toBe(15000.0)
         ->and((float) $order->amount_paid)->toBe(5000.0)
+        ->and($order->metadata['cod_upfront_percentage'])->toBe(35)
         ->and($order->payment_status)->toBe(PaymentStatusEnum::PENDING->value)
         ->and($order->items)->toHaveCount(2);
     Queue::assertPushed(SendOrderConfirmationEmail::class);
@@ -332,7 +349,7 @@ test('admin can set a custom price for a selected product without a catalog pric
         ->and((float) $order->items->first()->unit_price)->toBe(2750.0);
 });
 
-test('admin can record a pending WhatsApp balance once and payment status email is queued', function (): void {
+test('admin can record a pending WhatsApp balance once without a COD payment email', function (): void {
     Queue::fake([SendOrderPaymentStatusUpdateEmail::class]);
     $order = Order::factory()->create([
         'type' => 'whatsapp',
@@ -349,14 +366,100 @@ test('admin can record a pending WhatsApp balance once and payment status email 
 
     expect((float) $order->fresh()->amount_paid)->toBe(12000.0)
         ->and($order->fresh()->payment_status)->toBe(PaymentStatusEnum::PAID->value);
-    Queue::assertPushed(
-        SendOrderPaymentStatusUpdateEmail::class,
-        fn (SendOrderPaymentStatusUpdateEmail $job): bool => $job->paymentStatus === PaymentStatusEnum::PAID,
-    );
+    Queue::assertNotPushed(SendOrderPaymentStatusUpdateEmail::class);
 
     $this->from(route('dashboard.orders.show', $order))
         ->post(route('dashboard.orders.receive-pending-payment', $order))
         ->assertSessionHasErrors('payment_status');
+});
+
+test('COD upfront confirmation records 20 percent and emails once while COD receipt does not email', function (): void {
+    Queue::fake([SendOrderPaymentStatusUpdateEmail::class]);
+    $order = Order::factory()->create([
+        'type' => 'direct',
+        'status' => OrderStatusEnum::PENDING,
+        'payment_method' => 'cash_on_delivery',
+        'payment_status' => PaymentStatusEnum::PENDING->value,
+        'total' => 32000,
+        'amount_paid' => 0,
+        'metadata' => [
+            'cod_upfront_percentage' => 20,
+            'cod_upfront_required' => 6400,
+            'cod_upfront_received' => false,
+            'cod_paid' => false,
+        ],
+    ]);
+
+    $this->actingAs($this->admin)
+        ->post(route('dashboard.orders.receive-cod-upfront-payment', $order))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $upfrontOrder = $order->fresh();
+    expect((float) $upfrontOrder->amount_paid)->toBe(6400.0)
+        ->and($upfrontOrder->payment_status)->toBe(PaymentStatusEnum::PENDING->value)
+        ->and($upfrontOrder->metadata['cod_upfront_received'])->toBeTrue();
+    Queue::assertPushed(
+        SendOrderPaymentStatusUpdateEmail::class,
+        fn (SendOrderPaymentStatusUpdateEmail $job): bool => $job->paymentStatus === PaymentStatusEnum::PENDING,
+    );
+
+    $mailHtml = (new OrderPaymentStatusUpdateMail($upfrontOrder, PaymentStatusEnum::PENDING))->render();
+    expect($mailHtml)
+        ->toContain('Upfront Payment Received')
+        ->toContain('Cash on Delivery balance')
+        ->toContain('Rs.6,400.00')
+        ->toContain('Rs.25,600.00');
+
+    $this->post(route('dashboard.orders.receive-cod-payment', $order))
+        ->assertRedirect();
+
+    expect((float) $order->fresh()->amount_paid)->toBe(32000.0)
+        ->and($order->fresh()->payment_status)->toBe(PaymentStatusEnum::PAID->value)
+        ->and($order->fresh()->metadata['cod_paid'])->toBeTrue();
+    Queue::assertPushed(SendOrderPaymentStatusUpdateEmail::class, 1);
+});
+
+test('COD payment cannot be confirmed before upfront payment', function (): void {
+    $order = Order::factory()->create([
+        'type' => 'direct',
+        'status' => OrderStatusEnum::PENDING,
+        'payment_method' => 'cash_on_delivery',
+        'payment_status' => PaymentStatusEnum::PENDING->value,
+        'total' => 10000,
+        'amount_paid' => 0,
+        'metadata' => [
+            'cod_upfront_required' => 2000,
+            'cod_upfront_received' => false,
+            'cod_paid' => false,
+        ],
+    ]);
+
+    $this->actingAs($this->admin)
+        ->from(route('dashboard.orders.show', $order))
+        ->post(route('dashboard.orders.receive-cod-payment', $order))
+        ->assertSessionHasErrors('payment_status');
+
+    expect((float) $order->fresh()->amount_paid)->toBe(0.0)
+        ->and($order->fresh()->payment_status)->toBe(PaymentStatusEnum::PENDING->value);
+});
+
+test('COD payment status cannot be changed through the generic payment status action', function (): void {
+    $order = Order::factory()->create([
+        'payment_method' => 'cash_on_delivery',
+        'payment_status' => PaymentStatusEnum::PENDING->value,
+        'total' => 10000,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->from(route('dashboard.orders.show', $order))
+        ->patch(route('dashboard.orders.update-payment-status', $order), [
+            'payment_status' => PaymentStatusEnum::PAID->value,
+        ])
+        ->assertSessionHasErrors('payment_status');
+
+    expect($order->fresh()->payment_status)->toBe(PaymentStatusEnum::PENDING->value)
+        ->and((float) $order->fresh()->amount_paid)->toBe(0.0);
 });
 
 test('admin WhatsApp orders are fully paid when upfront payment matches the total', function (): void {
@@ -455,8 +558,16 @@ test('payment status updates reject unsupported values', function (): void {
     expect($order->fresh()->payment_status)->toBe(PaymentStatusEnum::PENDING->value);
 });
 
-test('checkout stores order, clears cart, and queues email confirmation', function (): void {
+test('checkout uses the configured COD upfront percentage and queues email confirmation', function (): void {
     Queue::fake([SendOrderConfirmationEmail::class]);
+    SiteSetting::query()->create([
+        'group' => 'payments',
+        'payload' => [
+            'cod_upfront_percentage' => 35,
+            'cod_payment_message' => 'Pay {upfront_percentage}% now.',
+        ],
+    ]);
+    Cache::forget('platform-settings');
 
     $product = Product::factory()->create([
         'status' => 'published',
@@ -492,6 +603,13 @@ test('checkout stores order, clears cart, and queues email confirmation', functi
     expect($order)->not->toBeNull();
     expect((float) $order->total)->toBe(15000.0);
     expect($order->items)->toHaveCount(1);
+    expect($order->metadata)
+        ->toMatchArray([
+            'cod_upfront_percentage' => 35,
+            'cod_upfront_required' => 5250.0,
+            'cod_upfront_received' => false,
+            'cod_paid' => false,
+        ]);
     expect($cartService->cartCount())->toBe(0);
 
     $response->assertRedirect(route('checkout.success', $order->order_number));

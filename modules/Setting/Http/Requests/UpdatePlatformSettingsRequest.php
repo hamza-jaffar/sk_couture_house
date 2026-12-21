@@ -123,6 +123,10 @@ class UpdatePlatformSettingsRequest extends FormRequest
                 'from_address' => ['required', 'email', 'max:255'],
                 'from_name' => ['required', 'string', 'max:255'],
             ],
+            'payments' => [
+                'cod_upfront_percentage' => ['required', 'integer', 'min:1', 'max:100'],
+                'cod_payment_message' => ['required', 'string', 'max:1000'],
+            ],
             'variants' => [
                 'variants' => ['present', 'array', 'max:50'],
                 'variants.*.id' => ['nullable', 'uuid'],

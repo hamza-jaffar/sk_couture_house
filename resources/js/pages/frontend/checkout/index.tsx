@@ -2,7 +2,15 @@ import SeoHead from '@/components/frontend/seo-head';
 import type { PlatformSettings } from '@/types';
 import type { CartItem } from '@/types/orders';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, Lock, ShieldCheck, Tag, Truck, X } from 'lucide-react';
+import {
+    AlertCircle,
+    CheckCircle2,
+    Lock,
+    ShieldCheck,
+    Tag,
+    Truck,
+    X,
+} from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 interface Props {
@@ -48,9 +56,25 @@ export default function CheckoutIndex({
     currency_icon = 'Rs.',
     user,
 }: Props) {
-    const { settings } = usePage<{ settings?: PlatformSettings }>().props;
+    const { settings } = usePage<{
+        settings?: PlatformSettings;
+    }>().props;
     const seoTitle = settings?.seo?.checkout_title || 'Checkout';
     const seoDescription = settings?.seo?.checkout_description;
+    const upfrontPercentage = settings?.payments?.cod_upfront_percentage ?? 20;
+    const remainingPercentage = 100 - upfrontPercentage;
+    const codUpfrontCents = cart_final_total * upfrontPercentage;
+    const codUpfrontAmount =
+        Math.round(
+            codUpfrontCents + Number.EPSILON * Math.abs(codUpfrontCents),
+        ) / 100;
+    const codRemainingAmount = Math.max(0, cart_final_total - codUpfrontAmount);
+    const codPaymentMessage = (
+        settings?.payments?.cod_payment_message ??
+        'A {upfront_percentage}% upfront payment is required before dispatch. The remaining {remaining_percentage}% is payable in cash when your order arrives.'
+    )
+        .replaceAll('{upfront_percentage}', String(upfrontPercentage))
+        .replaceAll('{remaining_percentage}', String(remainingPercentage));
 
     const { data, setData, post, processing, errors } = useForm({
         customer_name: prefill?.name ?? user?.name ?? '',
@@ -102,14 +126,22 @@ export default function CheckoutIndex({
                     setCouponCode('');
                 },
                 onError: (errs: any) => {
-                    const msg = errs.code || errs.coupon || Object.values(errs)[0] || 'Unable to apply promo code.';
-                    setCouponError(typeof msg === 'string' ? msg : 'Unable to apply promo code.');
+                    const msg =
+                        errs.code ||
+                        errs.coupon ||
+                        Object.values(errs)[0] ||
+                        'Unable to apply promo code.';
+                    setCouponError(
+                        typeof msg === 'string'
+                            ? msg
+                            : 'Unable to apply promo code.',
+                    );
                     setCouponSuccess(null);
                 },
                 onFinish: () => {
                     setApplyingCoupon(false);
                 },
-            }
+            },
         );
     };
 
@@ -129,7 +161,11 @@ export default function CheckoutIndex({
 
     return (
         <div className="min-h-screen bg-neutral-50/50 text-neutral-900">
-            <SeoHead title={seoTitle} description={seoDescription} robots="noindex, follow" />
+            <SeoHead
+                title={seoTitle}
+                description={seoDescription}
+                robots="noindex, follow"
+            />
 
             <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 {/* Breadcrumbs */}
@@ -138,7 +174,7 @@ export default function CheckoutIndex({
                         Bag
                     </Link>
                     <span className="mx-2 text-neutral-300">/</span>
-                    <span className="text-black font-semibold">Checkout</span>
+                    <span className="font-semibold text-black">Checkout</span>
                     <span className="mx-2 text-neutral-300">/</span>
                     <span className="text-neutral-400">Confirmation</span>
                 </nav>
@@ -150,10 +186,13 @@ export default function CheckoutIndex({
                 <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
                     {/* Checkout Form */}
                     <div className="lg:col-span-7">
-                        <form onSubmit={submit} className="space-y-8 bg-white p-6 sm:p-8 border border-neutral-200">
+                        <form
+                            onSubmit={submit}
+                            className="space-y-8 border border-neutral-200 bg-white p-6 sm:p-8"
+                        >
                             {/* Contact Details */}
                             <div>
-                                <h2 className="text-sm font-bold tracking-widest text-neutral-900 uppercase pb-3 border-b border-neutral-200">
+                                <h2 className="border-b border-neutral-200 pb-3 text-sm font-bold tracking-widest text-neutral-900 uppercase">
                                     1. Contact Information
                                 </h2>
 
@@ -161,7 +200,7 @@ export default function CheckoutIndex({
                                     <div>
                                         <label
                                             htmlFor="customer_name"
-                                            className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+                                            className="block text-xs font-semibold tracking-wider text-neutral-700 uppercase"
                                         >
                                             Full Name *
                                         </label>
@@ -169,7 +208,12 @@ export default function CheckoutIndex({
                                             id="customer_name"
                                             type="text"
                                             value={data.customer_name}
-                                            onChange={(e) => setData('customer_name', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'customer_name',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="Ayesha Khan"
                                             required
                                             className="mt-1 block w-full border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
@@ -185,7 +229,7 @@ export default function CheckoutIndex({
                                         <div>
                                             <label
                                                 htmlFor="customer_email"
-                                                className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+                                                className="block text-xs font-semibold tracking-wider text-neutral-700 uppercase"
                                             >
                                                 Email Address *
                                             </label>
@@ -193,7 +237,12 @@ export default function CheckoutIndex({
                                                 id="customer_email"
                                                 type="email"
                                                 value={data.customer_email}
-                                                onChange={(e) => setData('customer_email', e.target.value)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'customer_email',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="ayesha@example.com"
                                                 required
                                                 className="mt-1 block w-full border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
@@ -208,7 +257,7 @@ export default function CheckoutIndex({
                                         <div>
                                             <label
                                                 htmlFor="customer_phone"
-                                                className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+                                                className="block text-xs font-semibold tracking-wider text-neutral-700 uppercase"
                                             >
                                                 Phone Number *
                                             </label>
@@ -216,7 +265,12 @@ export default function CheckoutIndex({
                                                 id="customer_phone"
                                                 type="tel"
                                                 value={data.customer_phone}
-                                                onChange={(e) => setData('customer_phone', e.target.value)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'customer_phone',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="0300 1234567"
                                                 required
                                                 className="mt-1 block w-full border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
@@ -233,7 +287,7 @@ export default function CheckoutIndex({
 
                             {/* Shipping Details */}
                             <div>
-                                <h2 className="text-sm font-bold tracking-widest text-neutral-900 uppercase pb-3 border-b border-neutral-200">
+                                <h2 className="border-b border-neutral-200 pb-3 text-sm font-bold tracking-widest text-neutral-900 uppercase">
                                     2. Delivery Address
                                 </h2>
 
@@ -241,7 +295,7 @@ export default function CheckoutIndex({
                                     <div>
                                         <label
                                             htmlFor="address_line1"
-                                            className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+                                            className="block text-xs font-semibold tracking-wider text-neutral-700 uppercase"
                                         >
                                             Street Address / House / Flat *
                                         </label>
@@ -261,7 +315,11 @@ export default function CheckoutIndex({
                                         />
                                         {errors['shipping_address.line1'] && (
                                             <p className="mt-1 text-xs text-rose-600">
-                                                {errors['shipping_address.line1']}
+                                                {
+                                                    errors[
+                                                        'shipping_address.line1'
+                                                    ]
+                                                }
                                             </p>
                                         )}
                                     </div>
@@ -270,27 +328,39 @@ export default function CheckoutIndex({
                                         <div>
                                             <label
                                                 htmlFor="city"
-                                                className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+                                                className="block text-xs font-semibold tracking-wider text-neutral-700 uppercase"
                                             >
                                                 City *
                                             </label>
                                             <input
                                                 id="city"
                                                 type="text"
-                                                value={data.shipping_address.city}
+                                                value={
+                                                    data.shipping_address.city
+                                                }
                                                 onChange={(e) =>
-                                                    setData('shipping_address', {
-                                                        ...data.shipping_address,
-                                                        city: e.target.value,
-                                                    })
+                                                    setData(
+                                                        'shipping_address',
+                                                        {
+                                                            ...data.shipping_address,
+                                                            city: e.target
+                                                                .value,
+                                                        },
+                                                    )
                                                 }
                                                 placeholder="Lahore, Karachi, Islamabad..."
                                                 required
                                                 className="mt-1 block w-full border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
                                             />
-                                            {errors['shipping_address.city'] && (
+                                            {errors[
+                                                'shipping_address.city'
+                                            ] && (
                                                 <p className="mt-1 text-xs text-rose-600">
-                                                    {errors['shipping_address.city']}
+                                                    {
+                                                        errors[
+                                                            'shipping_address.city'
+                                                        ]
+                                                    }
                                                 </p>
                                             )}
                                         </div>
@@ -298,19 +368,26 @@ export default function CheckoutIndex({
                                         <div>
                                             <label
                                                 htmlFor="region"
-                                                className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+                                                className="block text-xs font-semibold tracking-wider text-neutral-700 uppercase"
                                             >
                                                 State / Province
                                             </label>
                                             <input
                                                 id="region"
                                                 type="text"
-                                                value={data.shipping_address.region ?? ''}
+                                                value={
+                                                    data.shipping_address
+                                                        .region ?? ''
+                                                }
                                                 onChange={(e) =>
-                                                    setData('shipping_address', {
-                                                        ...data.shipping_address,
-                                                        region: e.target.value,
-                                                    })
+                                                    setData(
+                                                        'shipping_address',
+                                                        {
+                                                            ...data.shipping_address,
+                                                            region: e.target
+                                                                .value,
+                                                        },
+                                                    )
                                                 }
                                                 placeholder="Punjab, Sindh..."
                                                 className="mt-1 block w-full border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
@@ -322,19 +399,26 @@ export default function CheckoutIndex({
                                         <div>
                                             <label
                                                 htmlFor="postal_code"
-                                                className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+                                                className="block text-xs font-semibold tracking-wider text-neutral-700 uppercase"
                                             >
                                                 Postal / ZIP Code
                                             </label>
                                             <input
                                                 id="postal_code"
                                                 type="text"
-                                                value={data.shipping_address.postal_code ?? ''}
+                                                value={
+                                                    data.shipping_address
+                                                        .postal_code ?? ''
+                                                }
                                                 onChange={(e) =>
-                                                    setData('shipping_address', {
-                                                        ...data.shipping_address,
-                                                        postal_code: e.target.value,
-                                                    })
+                                                    setData(
+                                                        'shipping_address',
+                                                        {
+                                                            ...data.shipping_address,
+                                                            postal_code:
+                                                                e.target.value,
+                                                        },
+                                                    )
                                                 }
                                                 placeholder="54000"
                                                 className="mt-1 block w-full border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
@@ -344,19 +428,26 @@ export default function CheckoutIndex({
                                         <div>
                                             <label
                                                 htmlFor="country"
-                                                className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+                                                className="block text-xs font-semibold tracking-wider text-neutral-700 uppercase"
                                             >
                                                 Country
                                             </label>
                                             <input
                                                 id="country"
                                                 type="text"
-                                                value={data.shipping_address.country}
+                                                value={
+                                                    data.shipping_address
+                                                        .country
+                                                }
                                                 onChange={(e) =>
-                                                    setData('shipping_address', {
-                                                        ...data.shipping_address,
-                                                        country: e.target.value,
-                                                    })
+                                                    setData(
+                                                        'shipping_address',
+                                                        {
+                                                            ...data.shipping_address,
+                                                            country:
+                                                                e.target.value,
+                                                        },
+                                                    )
                                                 }
                                                 className="mt-1 block w-full border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-600 focus:outline-none"
                                             />
@@ -367,14 +458,15 @@ export default function CheckoutIndex({
 
                             {/* Payment Method */}
                             <div>
-                                <h2 className="text-sm font-bold tracking-widest text-neutral-900 uppercase pb-3 border-b border-neutral-200">
+                                <h2 className="border-b border-neutral-200 pb-3 text-sm font-bold tracking-widest text-neutral-900 uppercase">
                                     3. Payment Method
                                 </h2>
 
                                 <div className="mt-4 space-y-3">
                                     <label
                                         className={`flex cursor-pointer items-center justify-between border p-4 transition-colors ${
-                                            data.payment_method === 'cash_on_delivery'
+                                            data.payment_method ===
+                                            'cash_on_delivery'
                                                 ? 'border-neutral-900 bg-neutral-50/50'
                                                 : 'border-neutral-200 hover:border-neutral-400'
                                         }`}
@@ -384,25 +476,45 @@ export default function CheckoutIndex({
                                                 type="radio"
                                                 name="payment_method"
                                                 value="cash_on_delivery"
-                                                checked={data.payment_method === 'cash_on_delivery'}
-                                                onChange={(e) => setData('payment_method', e.target.value)}
+                                                checked={
+                                                    data.payment_method ===
+                                                    'cash_on_delivery'
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'payment_method',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 className="text-neutral-900 focus:ring-black"
                                             />
                                             <div>
-                                                <p className="text-xs font-bold uppercase tracking-wider text-neutral-900">
+                                                <p className="text-xs font-bold tracking-wider text-neutral-900 uppercase">
                                                     Cash On Delivery (COD)
                                                 </p>
                                                 <p className="text-xs text-neutral-500">
-                                                    Pay in cash when your luxury parcel arrives at your doorstep.
+                                                    Pay in cash when your luxury
+                                                    parcel arrives at your
+                                                    doorstep.
                                                 </p>
                                             </div>
                                         </div>
-                                        <Truck className="size-5 text-neutral-600 shrink-0" />
+                                        <Truck className="size-5 shrink-0 text-neutral-600" />
                                     </label>
+                                    {data.payment_method ===
+                                        'cash_on_delivery' && (
+                                        <div
+                                            role="note"
+                                            className="border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900"
+                                        >
+                                            {codPaymentMessage}
+                                        </div>
+                                    )}
 
                                     <label
                                         className={`flex cursor-pointer items-center justify-between border p-4 transition-colors ${
-                                            data.payment_method === 'bank_transfer'
+                                            data.payment_method ===
+                                            'bank_transfer'
                                                 ? 'border-neutral-900 bg-neutral-50/50'
                                                 : 'border-neutral-200 hover:border-neutral-400'
                                         }`}
@@ -412,20 +524,30 @@ export default function CheckoutIndex({
                                                 type="radio"
                                                 name="payment_method"
                                                 value="bank_transfer"
-                                                checked={data.payment_method === 'bank_transfer'}
-                                                onChange={(e) => setData('payment_method', e.target.value)}
+                                                checked={
+                                                    data.payment_method ===
+                                                    'bank_transfer'
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'payment_method',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 className="text-neutral-900 focus:ring-black"
                                             />
                                             <div>
-                                                <p className="text-xs font-bold uppercase tracking-wider text-neutral-900">
+                                                <p className="text-xs font-bold tracking-wider text-neutral-900 uppercase">
                                                     Direct Bank Transfer
                                                 </p>
                                                 <p className="text-xs text-neutral-500">
-                                                    Transfer directly to our atelier account; details sent via email.
+                                                    Transfer directly to our
+                                                    atelier account; details
+                                                    sent via email.
                                                 </p>
                                             </div>
                                         </div>
-                                        <ShieldCheck className="size-5 text-neutral-600 shrink-0" />
+                                        <ShieldCheck className="size-5 shrink-0 text-neutral-600" />
                                     </label>
                                 </div>
                             </div>
@@ -434,7 +556,7 @@ export default function CheckoutIndex({
                             <div>
                                 <label
                                     htmlFor="notes"
-                                    className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+                                    className="block text-xs font-semibold tracking-wider text-neutral-700 uppercase"
                                 >
                                     Special Instructions / Notes (Optional)
                                 </label>
@@ -442,7 +564,9 @@ export default function CheckoutIndex({
                                     id="notes"
                                     rows={2}
                                     value={data.notes}
-                                    onChange={(e) => setData('notes', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('notes', e.target.value)
+                                    }
                                     placeholder="Notes about your order, e.g. custom delivery instructions or gift wrapping..."
                                     className="mt-1 block w-full border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
                                 />
@@ -453,13 +577,16 @@ export default function CheckoutIndex({
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="flex w-full items-center justify-center gap-2 bg-neutral-900 py-4 text-xs font-bold tracking-widest text-white uppercase hover:bg-black transition-colors disabled:opacity-50"
+                                    className="flex w-full items-center justify-center gap-2 bg-neutral-900 py-4 text-xs font-bold tracking-widest text-white uppercase transition-colors hover:bg-black disabled:opacity-50"
                                 >
                                     <Lock className="size-4" />
-                                    {processing ? 'Placing Order...' : `Place Order — ${formatPrice(cart_final_total)}`}
+                                    {processing
+                                        ? 'Placing Order...'
+                                        : `Place Order — ${formatPrice(cart_final_total)}`}
                                 </button>
                                 <p className="mt-3 text-center text-xs text-neutral-500">
-                                    By placing your order, you agree to our Terms of Service & Privacy Policy.
+                                    By placing your order, you agree to our
+                                    Terms of Service & Privacy Policy.
                                 </p>
                             </div>
                         </form>
@@ -468,14 +595,17 @@ export default function CheckoutIndex({
                     {/* Order Summary */}
                     <div className="lg:col-span-5">
                         <div className="sticky top-24 border border-neutral-200 bg-white p-6 sm:p-8">
-                            <h2 className="text-sm font-bold tracking-widest text-neutral-900 uppercase pb-4 border-b border-neutral-200">
+                            <h2 className="border-b border-neutral-200 pb-4 text-sm font-bold tracking-widest text-neutral-900 uppercase">
                                 Bag Summary ({cart.length})
                             </h2>
 
                             {/* Items preview */}
-                            <div className="mt-4 divide-y divide-neutral-200 max-h-80 overflow-y-auto pr-2">
+                            <div className="mt-4 max-h-80 divide-y divide-neutral-200 overflow-y-auto pr-2">
                                 {cart.map((item) => (
-                                    <div key={item.key} className="flex gap-4 py-3">
+                                    <div
+                                        key={item.key}
+                                        className="flex gap-4 py-3"
+                                    >
                                         <div className="size-16 shrink-0 overflow-hidden bg-neutral-100">
                                             {item.image_url ? (
                                                 <img
@@ -484,30 +614,38 @@ export default function CheckoutIndex({
                                                     className="h-full w-full object-cover object-top"
                                                 />
                                             ) : (
-                                                <div className="flex h-full w-full items-center justify-center text-[8px] uppercase tracking-wider text-neutral-400">
+                                                <div className="flex h-full w-full items-center justify-center text-[8px] tracking-wider text-neutral-400 uppercase">
                                                     No Image
                                                 </div>
                                             )}
                                         </div>
 
                                         <div className="flex flex-1 flex-col justify-between">
-                                            <div className="flex justify-between items-start">
-                                                <p className="text-xs font-bold text-neutral-900 line-clamp-1">
+                                            <div className="flex items-start justify-between">
+                                                <p className="line-clamp-1 text-xs font-bold text-neutral-900">
                                                     {item.product_title}
                                                 </p>
                                                 <span className="text-xs font-semibold text-neutral-900">
-                                                    {formatPrice(item.total_price)}
+                                                    {formatPrice(
+                                                        item.total_price,
+                                                    )}
                                                 </span>
                                             </div>
 
                                             <p className="text-[11px] text-neutral-500">
-                                                Qty: {item.quantity} &times; {formatPrice(item.unit_price)}
+                                                Qty: {item.quantity} &times;{' '}
+                                                {formatPrice(item.unit_price)}
                                             </p>
 
                                             {item.selected_options && (
                                                 <p className="text-[11px] text-neutral-400">
-                                                    {Object.entries(item.selected_options)
-                                                        .map(([k, v]) => `${k}: ${v}`)
+                                                    {Object.entries(
+                                                        item.selected_options,
+                                                    )
+                                                        .map(
+                                                            ([k, v]) =>
+                                                                `${k}: ${v}`,
+                                                        )
                                                         .join(' | ')}
                                                 </p>
                                             )}
@@ -518,7 +656,7 @@ export default function CheckoutIndex({
 
                             {/* Promo Code Section */}
                             <div className="mt-5 border-t border-neutral-200 pt-4">
-                                <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-neutral-700">
+                                <p className="mb-2.5 text-xs font-semibold tracking-wider text-neutral-700 uppercase">
                                     Promo Code
                                 </p>
 
@@ -537,7 +675,7 @@ export default function CheckoutIndex({
                                         <button
                                             type="button"
                                             onClick={handleRemoveCoupon}
-                                            className="shrink-0 text-emerald-500 hover:text-rose-600 transition-colors"
+                                            className="shrink-0 text-emerald-500 transition-colors hover:text-rose-600"
                                             aria-label="Remove coupon"
                                         >
                                             <X className="size-3.5" />
@@ -551,8 +689,11 @@ export default function CheckoutIndex({
                                                 type="text"
                                                 value={couponCode}
                                                 onChange={(e) => {
-                                                    setCouponCode(e.target.value.toUpperCase());
-                                                    if (couponError) setCouponError(null);
+                                                    setCouponCode(
+                                                        e.target.value.toUpperCase(),
+                                                    );
+                                                    if (couponError)
+                                                        setCouponError(null);
                                                 }}
                                                 onKeyDown={(e) => {
                                                     if (e.key === 'Enter') {
@@ -561,7 +702,7 @@ export default function CheckoutIndex({
                                                     }
                                                 }}
                                                 placeholder="ENTER PROMO CODE"
-                                                className={`flex-1 border px-3 py-2 text-xs uppercase tracking-wider text-neutral-900 placeholder-neutral-400 focus:outline-none ${
+                                                className={`flex-1 border px-3 py-2 text-xs tracking-wider text-neutral-900 uppercase placeholder-neutral-400 focus:outline-none ${
                                                     couponError
                                                         ? 'border-rose-400 focus:border-rose-600'
                                                         : 'border-neutral-300 focus:border-neutral-900'
@@ -570,16 +711,21 @@ export default function CheckoutIndex({
                                             <button
                                                 type="button"
                                                 onClick={handleApplyCoupon}
-                                                disabled={applyingCoupon || !couponCode.trim()}
-                                                className="shrink-0 bg-neutral-900 px-4 py-2 text-xs font-bold tracking-widest text-white uppercase hover:bg-black transition-colors disabled:opacity-50"
+                                                disabled={
+                                                    applyingCoupon ||
+                                                    !couponCode.trim()
+                                                }
+                                                className="shrink-0 bg-neutral-900 px-4 py-2 text-xs font-bold tracking-widest text-white uppercase transition-colors hover:bg-black disabled:opacity-50"
                                             >
-                                                {applyingCoupon ? '...' : 'Apply'}
+                                                {applyingCoupon
+                                                    ? '...'
+                                                    : 'Apply'}
                                             </button>
                                         </div>
 
                                         {couponError && (
                                             <p className="flex items-start gap-1.5 text-xs text-rose-600">
-                                                <AlertCircle className="size-3.5 shrink-0 mt-0.5" />
+                                                <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
                                                 <span>{couponError}</span>
                                             </p>
                                         )}
@@ -595,14 +741,14 @@ export default function CheckoutIndex({
                                 {/* Error from checkout submission if coupon was invalidated */}
                                 {errors.coupon && (
                                     <p className="mt-2 flex items-start gap-1.5 border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">
-                                        <AlertCircle className="size-3.5 shrink-0 mt-0.5" />
+                                        <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
                                         <span>{errors.coupon}</span>
                                     </p>
                                 )}
                             </div>
 
                             {/* Totals */}
-                            <div className="mt-6 border-t border-neutral-200 pt-4 space-y-2 text-sm">
+                            <div className="mt-6 space-y-2 border-t border-neutral-200 pt-4 text-sm">
                                 <div className="flex justify-between text-neutral-600">
                                     <span>Subtotal</span>
                                     <span className="font-semibold text-neutral-900">
@@ -613,32 +759,60 @@ export default function CheckoutIndex({
                                     <div className="flex justify-between text-rose-600">
                                         <span className="flex items-center gap-1.5">
                                             Discount
-                                            <span className="inline-block rounded bg-rose-50 border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold tracking-widest uppercase text-rose-600">
+                                            <span className="inline-block rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold tracking-widest text-rose-600 uppercase">
                                                 {applied_coupon.code}
                                             </span>
                                         </span>
-                                        <span className="font-semibold">−{formatPrice(cart_discount)}</span>
+                                        <span className="font-semibold">
+                                            −{formatPrice(cart_discount)}
+                                        </span>
                                     </div>
                                 )}
                                 <div className="flex justify-between text-neutral-600">
                                     <span>Delivery Charges</span>
-                                    <span className="font-semibold text-emerald-600 uppercase text-xs">
+                                    <span className="text-xs font-semibold text-emerald-600 uppercase">
                                         Complimentary
                                     </span>
                                 </div>
-                                <div className="border-t border-neutral-200 pt-3 flex justify-between text-base font-bold text-neutral-900">
+                                <div className="flex justify-between border-t border-neutral-200 pt-3 text-base font-bold text-neutral-900">
                                     <span>Total Due</span>
                                     <span>{formatPrice(cart_final_total)}</span>
                                 </div>
+                                {data.payment_method === 'cash_on_delivery' && (
+                                    <>
+                                        <div className="flex justify-between text-neutral-600">
+                                            <span>
+                                                Upfront due now (
+                                                {upfrontPercentage}%)
+                                            </span>
+                                            <span className="font-semibold text-neutral-900">
+                                                {formatPrice(codUpfrontAmount)}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between text-neutral-600">
+                                            <span>
+                                                COD balance (
+                                                {remainingPercentage}%)
+                                            </span>
+                                            <span className="font-semibold text-neutral-900">
+                                                {formatPrice(
+                                                    codRemainingAmount,
+                                                )}
+                                            </span>
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             <div className="mt-6 border-t border-neutral-200 pt-4">
                                 <div className="flex items-center gap-2 text-xs text-neutral-600">
-                                    <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                                    <span>Guaranteed Authentic & Handcrafted</span>
+                                    <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                                    <span>
+                                        Guaranteed Authentic & Handcrafted
+                                    </span>
                                 </div>
                                 <div className="mt-2 flex items-center gap-2 text-xs text-neutral-600">
-                                    <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                                    <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
                                     <span>Complimentary Insured Delivery</span>
                                 </div>
                             </div>

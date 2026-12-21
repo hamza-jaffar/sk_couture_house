@@ -258,7 +258,7 @@ class ProductService
             $query = Product::query()
                 ->where('status', 'published')
                 ->where('id', '!=', $currentProductId)
-                ->with(['category:id,name,slug']);
+                ->with(['category:id,name,slug,order_type']);
 
             if ($categoryId) {
                 $query->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [$categoryId]);
@@ -281,6 +281,7 @@ class ProductService
                     'name' => $p->category->name,
                     'slug' => $p->category->slug,
                 ] : null,
+                'order_type' => $p->effective_order_type,
             ])->all();
         });
     }

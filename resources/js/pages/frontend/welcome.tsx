@@ -1,6 +1,6 @@
 import SeoHead from '@/components/frontend/seo-head';
 import LucideIcon from '@/components/ui/lucide-icon';
-import {PlatformSettings, ProductRecord} from '@/types';
+import { PlatformSettings, ProductRecord } from '@/types';
 import { Deferred, Link, useForm, usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 import {
@@ -10,7 +10,7 @@ import {
     ShoppingBag,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import {SlideBanner} from "@/types/frontend";
+import { SlideBanner } from '@/types/frontend';
 
 interface Product {
     id: number;
@@ -51,7 +51,13 @@ function ProductCard({
     product: Product;
     currencyIcon: string;
 }) {
-    const isOnSale = product.sale_price !== null && product.sale_price < product.price;
+    const isWhatsApp =
+        product.order_type === 'whatsapp' ||
+        product.category?.order_type === 'whatsapp';
+    const isOnSale =
+        !isWhatsApp &&
+        product.sale_price !== null &&
+        product.sale_price < product.price;
     const displayPrice = isOnSale ? product.sale_price! : product.price;
 
     return (
@@ -74,7 +80,6 @@ function ProductCard({
                         Sale
                     </span>
                 )}
-
             </div>
 
             <div className="mt-3 space-y-1">
@@ -83,21 +88,31 @@ function ProductCard({
                         {product.category.name}
                     </p>
                 )}
-                <p className="text-sm font-medium text-neutral-900 transition-colors group-hover:text-neutral-600 line-clamp-1">
+                <p className="line-clamp-1 text-sm font-medium text-neutral-900 transition-colors group-hover:text-neutral-600">
                     {product.title}
                 </p>
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-neutral-900">
-                        {currencyIcon}
-                        {displayPrice.toLocaleString('en-PK', { minimumFractionDigits: 0 })}
-                    </span>
-                    {isOnSale && (
-                        <span className="text-xs text-neutral-400 line-through">
+                {isWhatsApp ? (
+                    <p className="text-sm font-semibold text-neutral-700">
+                        Price on WhatsApp
+                    </p>
+                ) : (
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-neutral-900">
                             {currencyIcon}
-                            {product.price.toLocaleString('en-PK', { minimumFractionDigits: 0 })}
+                            {displayPrice.toLocaleString('en-PK', {
+                                minimumFractionDigits: 0,
+                            })}
                         </span>
-                    )}
-                </div>
+                        {isOnSale && (
+                            <span className="text-xs text-neutral-400 line-through">
+                                {currencyIcon}
+                                {product.price.toLocaleString('en-PK', {
+                                    minimumFractionDigits: 0,
+                                })}
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
         </Link>
     );
@@ -122,12 +137,16 @@ function CollectionCard({ collection }: { collection: Collection }) {
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent transition-opacity group-hover:from-black/85" />
             <div className="absolute right-0 bottom-0 left-0 p-5 sm:p-6">
-                <p className="text-lg font-semibold tracking-tight text-white">{collection.name}</p>
+                <p className="text-lg font-semibold tracking-tight text-white">
+                    {collection.name}
+                </p>
                 <p className="mt-1 text-xs tracking-widest text-white/70 uppercase">
-                    {collection.items_count} {collection.items_count === 1 ? 'Design' : 'Designs'}
+                    {collection.items_count}{' '}
+                    {collection.items_count === 1 ? 'Design' : 'Designs'}
                 </p>
                 <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium tracking-widest text-white/90 uppercase transition-all group-hover:gap-2.5">
-                    Explore <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                    Explore{' '}
+                    <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                 </span>
             </div>
         </Link>
@@ -157,8 +176,12 @@ function SectionHeader({
                         {badge}
                     </span>
                 )}
-                <h2 className="font-serif text-3xl font-normal tracking-tight text-neutral-900 sm:text-4xl">{title}</h2>
-                {subtitle && <p className="mt-1 text-sm text-neutral-500">{subtitle}</p>}
+                <h2 className="font-serif text-3xl font-normal tracking-tight text-neutral-900 sm:text-4xl">
+                    {title}
+                </h2>
+                {subtitle && (
+                    <p className="mt-1 text-sm text-neutral-500">{subtitle}</p>
+                )}
             </div>
             {href && linkLabel && (
                 <Link
@@ -229,8 +252,11 @@ function FeaturedProductEdit({
                                     {leadProduct.title}
                                 </h3>
                                 <p className="mt-2 text-sm font-medium">
-                                    {currencyIcon}
-                                    {(leadProduct.sale_price ?? leadProduct.price).toLocaleString('en-PK')}
+                                    {leadProduct.order_type === 'whatsapp' ||
+                                    leadProduct.category?.order_type ===
+                                        'whatsapp'
+                                        ? 'Price on WhatsApp'
+                                        : `${currencyIcon}${(leadProduct.sale_price ?? leadProduct.price).toLocaleString('en-PK')}`}
                                 </p>
                             </div>
                             <span className="grid size-11 shrink-0 place-items-center border border-white/70 transition-colors group-hover:bg-white group-hover:text-neutral-900">
@@ -331,10 +357,10 @@ function HeroSlider({
                     <p className="mb-3 text-xs font-semibold tracking-[0.25em] text-white/70 uppercase">
                         {heroBadge}
                     </p>
-                    <h1 className="max-w-full font-serif text-4xl font-normal leading-tight tracking-tight break-words text-white [overflow-wrap:anywhere] sm:max-w-3xl sm:text-6xl lg:text-7xl">
+                    <h1 className="max-w-full font-serif text-4xl leading-tight font-normal tracking-tight [overflow-wrap:anywhere] break-words text-white sm:max-w-3xl sm:text-6xl lg:text-7xl">
                         {storeName}
                     </h1>
-                    <p className="mt-4 max-w-lg text-base text-white/80 leading-relaxed sm:text-lg">
+                    <p className="mt-4 max-w-lg text-base leading-relaxed text-white/80 sm:text-lg">
                         {tagline}
                     </p>
                     <div className="mt-8 flex flex-wrap gap-4">
@@ -372,7 +398,9 @@ function HeroSlider({
                     <div
                         key={slide.id}
                         className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                            isActive ? 'opacity-100 z-0' : 'opacity-0 -z-10 pointer-events-none'
+                            isActive
+                                ? 'z-0 opacity-100'
+                                : 'pointer-events-none -z-10 opacity-0'
                         }`}
                     >
                         {slide.media_type === 'video' ? (
@@ -408,11 +436,15 @@ function HeroSlider({
 
             {/* Slide Content Layer */}
             <div className="relative z-10 flex aspect-video flex-col justify-end px-5 pb-10 sm:px-12 sm:pb-20 lg:px-20">
-                <div className={`flex w-full max-w-2xl flex-col ${textAlignment}`}>
+                <div
+                    className={`flex w-full max-w-2xl flex-col ${textAlignment}`}
+                >
                     {currentSlide.subtitle && (
                         <p
                             className={`mb-3 max-w-full text-[10px] font-semibold tracking-[0.18em] break-words uppercase sm:text-xs sm:tracking-[0.25em] ${
-                                isDarkText ? 'text-neutral-700' : 'text-white/80'
+                                isDarkText
+                                    ? 'text-neutral-700'
+                                    : 'text-white/80'
                             }`}
                         >
                             {currentSlide.subtitle}
@@ -421,7 +453,7 @@ function HeroSlider({
 
                     {currentSlide.title && (
                         <h1
-                            className={`max-w-full font-serif text-4xl font-normal leading-tight tracking-tight break-words [overflow-wrap:anywhere] sm:text-6xl lg:text-7xl ${
+                            className={`max-w-full font-serif text-4xl leading-tight font-normal tracking-tight [overflow-wrap:anywhere] break-words sm:text-6xl lg:text-7xl ${
                                 isDarkText ? 'text-neutral-900' : 'text-white'
                             }`}
                         >
@@ -432,7 +464,9 @@ function HeroSlider({
                     {currentSlide.description && (
                         <p
                             className={`mt-4 max-w-full text-sm leading-relaxed sm:max-w-lg sm:text-lg ${
-                                isDarkText ? 'text-neutral-700' : 'text-white/85'
+                                isDarkText
+                                    ? 'text-neutral-700'
+                                    : 'text-white/85'
                             }`}
                         >
                             {currentSlide.description}
@@ -441,31 +475,34 @@ function HeroSlider({
 
                     {/* Action Buttons */}
                     <div className="mt-6 flex flex-wrap gap-3 sm:mt-8 sm:gap-4">
-                        {currentSlide.button_text && currentSlide.button_url && (
-                            <Link
-                                href={currentSlide.button_url}
-                                className={`inline-flex items-center gap-2 px-5 py-3 text-xs font-semibold tracking-wide shadow-sm transition-all sm:px-8 sm:py-3.5 sm:text-sm ${
-                                    isDarkText
-                                        ? 'bg-neutral-900 text-white hover:bg-neutral-800'
-                                        : 'bg-white text-neutral-900 hover:bg-neutral-100'
-                                }`}
-                            >
-                                {currentSlide.button_text} <ArrowRight className="h-4 w-4" />
-                            </Link>
-                        )}
+                        {currentSlide.button_text &&
+                            currentSlide.button_url && (
+                                <Link
+                                    href={currentSlide.button_url}
+                                    className={`inline-flex items-center gap-2 px-5 py-3 text-xs font-semibold tracking-wide shadow-sm transition-all sm:px-8 sm:py-3.5 sm:text-sm ${
+                                        isDarkText
+                                            ? 'bg-neutral-900 text-white hover:bg-neutral-800'
+                                            : 'bg-white text-neutral-900 hover:bg-neutral-100'
+                                    }`}
+                                >
+                                    {currentSlide.button_text}{' '}
+                                    <ArrowRight className="h-4 w-4" />
+                                </Link>
+                            )}
 
-                        {currentSlide.secondary_button_text && currentSlide.secondary_button_url && (
-                            <Link
-                                href={currentSlide.secondary_button_url}
-                                className={`inline-flex items-center gap-2 border px-5 py-3 text-xs font-semibold tracking-wide transition-colors sm:px-8 sm:py-3.5 sm:text-sm ${
-                                    isDarkText
-                                        ? 'border-neutral-900 text-neutral-900 hover:bg-neutral-900/10'
-                                        : 'border-white/70 text-white hover:bg-white/10'
-                                }`}
-                            >
-                                {currentSlide.secondary_button_text}
-                            </Link>
-                        )}
+                        {currentSlide.secondary_button_text &&
+                            currentSlide.secondary_button_url && (
+                                <Link
+                                    href={currentSlide.secondary_button_url}
+                                    className={`inline-flex items-center gap-2 border px-5 py-3 text-xs font-semibold tracking-wide transition-colors sm:px-8 sm:py-3.5 sm:text-sm ${
+                                        isDarkText
+                                            ? 'border-neutral-900 text-neutral-900 hover:bg-neutral-900/10'
+                                            : 'border-white/70 text-white hover:bg-white/10'
+                                    }`}
+                                >
+                                    {currentSlide.secondary_button_text}
+                                </Link>
+                            )}
                     </div>
                 </div>
             </div>
@@ -477,7 +514,7 @@ function HeroSlider({
                         type="button"
                         onClick={prevSlide}
                         aria-label="Previous slide"
-                        className="absolute top-1/2 left-3 z-20 -translate-y-1/2 rounded-full bg-black/30 p-2 text-white backdrop-blur-md opacity-100 transition-opacity hover:bg-black/60 sm:left-6 sm:p-2.5 sm:opacity-0 sm:group-hover:opacity-100"
+                        className="absolute top-1/2 left-3 z-20 -translate-y-1/2 rounded-full bg-black/30 p-2 text-white opacity-100 backdrop-blur-md transition-opacity hover:bg-black/60 sm:left-6 sm:p-2.5 sm:opacity-0 sm:group-hover:opacity-100"
                     >
                         <ChevronLeft className="h-5 w-5" />
                     </button>
@@ -486,7 +523,7 @@ function HeroSlider({
                         type="button"
                         onClick={nextSlide}
                         aria-label="Next slide"
-                        className="absolute top-1/2 right-3 z-20 -translate-y-1/2 rounded-full bg-black/30 p-2 text-white backdrop-blur-md opacity-100 transition-opacity hover:bg-black/60 sm:right-6 sm:p-2.5 sm:opacity-0 sm:group-hover:opacity-100"
+                        className="absolute top-1/2 right-3 z-20 -translate-y-1/2 rounded-full bg-black/30 p-2 text-white opacity-100 backdrop-blur-md transition-opacity hover:bg-black/60 sm:right-6 sm:p-2.5 sm:opacity-0 sm:group-hover:opacity-100"
                     >
                         <ChevronRight className="h-5 w-5" />
                     </button>
@@ -524,7 +561,10 @@ export default function Welcome({
     const { settings } = usePage<{ settings?: PlatformSettings }>().props;
 
     const storeName = settings?.general?.name || 'SK Couture House';
-    const tagline = settings?.general?.tagline || settings?.general?.description || 'Curated fashion for the modern woman';
+    const tagline =
+        settings?.general?.tagline ||
+        settings?.general?.description ||
+        'Curated fashion for the modern woman';
     const currencyIcon = settings?.general?.currency_icon || 'Rs.';
     const fallbackImage = settings?.seo?.og_image_url || null;
 
@@ -533,15 +573,23 @@ export default function Welcome({
     const heroBadge = sf.hero_badge || 'New Collection';
     const featuredBadge = sf.featured_badge || 'Featured Pieces';
     const featuredTitle = sf.featured_title || 'Featured Pieces';
-    const featuredSubtitle = sf.featured_subtitle || 'Handpicked styles from our latest arrivals';
+    const featuredSubtitle =
+        sf.featured_subtitle || 'Handpicked styles from our latest arrivals';
     const featuredCtaLabel = sf.featured_cta_label || 'View All Pieces';
     const collectionsTitle = sf.collections_title || 'Shop by Collection';
-    const collectionsSubtitle = sf.collections_subtitle || 'Browse our curated categories';
+    const collectionsSubtitle =
+        sf.collections_subtitle || 'Browse our curated categories';
     const newArrivalsTitle = sf.new_arrivals_title || 'New Arrivals';
-    const newArrivalsSubtitle = sf.new_arrivals_subtitle || 'The freshest additions to our studio';
-    const showcaseProducts = featuredProducts.length > 0 ? featuredProducts : newArrivals;
-    const showcaseProductIds = new Set(showcaseProducts.slice(0, 5).map((product) => product.id));
-    const remainingNewArrivals = newArrivals.filter((product) => !showcaseProductIds.has(product.id));
+    const newArrivalsSubtitle =
+        sf.new_arrivals_subtitle || 'The freshest additions to our studio';
+    const showcaseProducts =
+        featuredProducts.length > 0 ? featuredProducts : newArrivals;
+    const showcaseProductIds = new Set(
+        showcaseProducts.slice(0, 5).map((product) => product.id),
+    );
+    const remainingNewArrivals = newArrivals.filter(
+        (product) => !showcaseProductIds.has(product.id),
+    );
 
     // Value Promises
     const promise1 = {
@@ -570,7 +618,6 @@ export default function Welcome({
     const newsletterDesc =
         sf.newsletter_desc ||
         'New collections and studio updates, shared occasionally.';
-
 
     // Newsletter Form
     const {
@@ -603,8 +650,11 @@ export default function Welcome({
     // SEO Meta
     const homeTitle = settings?.seo?.home_title || storeName;
     const homeDescription =
-        settings?.seo?.home_description || settings?.seo?.meta_description || tagline;
-    const homeKeywords = settings?.seo?.home_keywords || settings?.seo?.meta_keywords;
+        settings?.seo?.home_description ||
+        settings?.seo?.meta_description ||
+        tagline;
+    const homeKeywords =
+        settings?.seo?.home_keywords || settings?.seo?.meta_keywords;
 
     return (
         <>
@@ -616,16 +666,15 @@ export default function Welcome({
             />
 
             <div className="min-h-screen overflow-x-hidden bg-[#fffdfa] text-neutral-900">
-
                 {/* ── 1. Deferred Hero Slider ────────────────────────────── */}
                 <Deferred
                     data="banners"
                     fallback={
-                        <section className="relative flex min-h-[70svh] items-end bg-neutral-900 text-white animate-pulse sm:min-h-[90vh]">
-                            <div className="w-full px-6 pb-20 sm:px-12 lg:px-20 space-y-4">
-                                <div className="h-4 w-32 bg-white/20 rounded" />
-                                <div className="h-14 w-3/4 max-w-xl bg-white/20 rounded" />
-                                <div className="h-4 w-1/2 max-w-md bg-white/20 rounded" />
+                        <section className="relative flex min-h-[70svh] animate-pulse items-end bg-neutral-900 text-white sm:min-h-[90vh]">
+                            <div className="w-full space-y-4 px-6 pb-20 sm:px-12 lg:px-20">
+                                <div className="h-4 w-32 rounded bg-white/20" />
+                                <div className="h-14 w-3/4 max-w-xl rounded bg-white/20" />
+                                <div className="h-4 w-1/2 max-w-md rounded bg-white/20" />
                             </div>
                         </section>
                     }
@@ -642,13 +691,13 @@ export default function Welcome({
                 {/* ── 2. Quick Category Bar ──────────────────────────────── */}
                 <div className="border-b border-neutral-100 bg-neutral-50/70 py-4">
                     <div className="mx-auto max-w-screen-xl px-4 sm:px-6 lg:px-8">
-                        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
-                            <span className="text-xs font-semibold tracking-wider text-neutral-400 uppercase pr-2 whitespace-nowrap">
+                        <div className="flex scrollbar-none items-center gap-2 overflow-x-auto py-1">
+                            <span className="pr-2 text-xs font-semibold tracking-wider whitespace-nowrap text-neutral-400 uppercase">
                                 Browse:
                             </span>
                             <Link
                                 href="/collections"
-                                className="rounded-sm border border-neutral-200 bg-white px-4 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:border-neutral-900 hover:bg-neutral-900 hover:text-white whitespace-nowrap"
+                                className="rounded-sm border border-neutral-200 bg-white px-4 py-1.5 text-xs font-medium whitespace-nowrap text-neutral-800 transition-colors hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
                             >
                                 All Collections
                             </Link>
@@ -656,7 +705,7 @@ export default function Welcome({
                                 <Link
                                     key={c.id}
                                     href={`/collections/${c.slug}`}
-                                    className="rounded-sm border border-neutral-200 bg-white px-4 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:border-neutral-900 hover:bg-neutral-900 hover:text-white whitespace-nowrap"
+                                    className="rounded-sm border border-neutral-200 bg-white px-4 py-1.5 text-xs font-medium whitespace-nowrap text-neutral-800 transition-colors hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
                                 >
                                     {c.name}
                                 </Link>
@@ -670,10 +719,13 @@ export default function Welcome({
                     data="featuredProducts"
                     fallback={
                         <section className="mx-auto max-w-screen-xl px-4 py-16 sm:px-6 lg:px-8">
-                            <div className="h-8 w-48 bg-neutral-200 rounded mb-8 animate-pulse" />
+                            <div className="mb-8 h-8 w-48 animate-pulse rounded bg-neutral-200" />
                             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                                 {[1, 2, 3, 4].map((i) => (
-                                    <div key={i} className="aspect-[3/4] bg-neutral-100 rounded animate-pulse" />
+                                    <div
+                                        key={i}
+                                        className="aspect-[3/4] animate-pulse rounded bg-neutral-100"
+                                    />
                                 ))}
                             </div>
                         </section>
@@ -695,10 +747,13 @@ export default function Welcome({
                     fallback={
                         <section className="bg-neutral-50 py-16">
                             <div className="mx-auto max-w-screen-xl px-4">
-                                <div className="h-8 w-48 bg-neutral-200 rounded mb-8 animate-pulse" />
-                                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                                <div className="mb-8 h-8 w-48 animate-pulse rounded bg-neutral-200" />
+                                <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
                                     {[1, 2, 3].map((i) => (
-                                        <div key={i} className="aspect-[3/4] bg-neutral-200 rounded animate-pulse" />
+                                        <div
+                                            key={i}
+                                            className="aspect-[3/4] animate-pulse rounded bg-neutral-200"
+                                        />
                                     ))}
                                 </div>
                             </div>
@@ -715,9 +770,14 @@ export default function Welcome({
                                     linkLabel="Browse All"
                                 />
                                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                    {collections.slice(0, 6).map((collection) => (
-                                        <CollectionCard key={collection.id} collection={collection} />
-                                    ))}
+                                    {collections
+                                        .slice(0, 6)
+                                        .map((collection) => (
+                                            <CollectionCard
+                                                key={collection.id}
+                                                collection={collection}
+                                            />
+                                        ))}
                                 </div>
                             </div>
                         </section>
@@ -728,18 +788,21 @@ export default function Welcome({
                 <Deferred
                     data="newArrivals"
                     fallback={
-                        <section className="mx-auto max-w-screen-xl px-4 py-16 sm:px-6 lg:px-8 border-t border-neutral-100">
-                            <div className="h-8 w-48 bg-neutral-200 rounded mb-8 animate-pulse" />
+                        <section className="mx-auto max-w-screen-xl border-t border-neutral-100 px-4 py-16 sm:px-6 lg:px-8">
+                            <div className="mb-8 h-8 w-48 animate-pulse rounded bg-neutral-200" />
                             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                                 {[1, 2, 3, 4].map((i) => (
-                                    <div key={i} className="aspect-[3/4] bg-neutral-100 rounded animate-pulse" />
+                                    <div
+                                        key={i}
+                                        className="aspect-[3/4] animate-pulse rounded bg-neutral-100"
+                                    />
                                 ))}
                             </div>
                         </section>
                     }
                 >
                     {remainingNewArrivals.length > 0 && (
-                        <section className="mx-auto max-w-screen-xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20 border-t border-neutral-100">
+                        <section className="mx-auto max-w-screen-xl border-t border-neutral-100 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
                             <SectionHeader
                                 badge="Latest Additions"
                                 title={newArrivalsTitle}
@@ -764,28 +827,30 @@ export default function Welcome({
                 <section className="border-y border-neutral-200 bg-[#f7f4ef] py-8 sm:py-10">
                     <div className="mx-auto max-w-screen-xl px-4 sm:px-6 lg:px-8">
                         <div className="grid grid-cols-1 divide-y divide-neutral-200 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
-                            {[promise1, promise2, promise3, promise4].map((item) => (
-                                <div
-                                    key={item.title}
-                                    className="flex items-center gap-4 px-2 py-5 sm:px-5 sm:py-3"
-                                >
-                                    <div className="flex size-10 shrink-0 items-center justify-center border border-neutral-300 bg-white text-neutral-700">
-                                        <LucideIcon
-                                            name={item.icon}
-                                            className="size-4"
-                                            strokeWidth={1.5}
-                                        />
+                            {[promise1, promise2, promise3, promise4].map(
+                                (item) => (
+                                    <div
+                                        key={item.title}
+                                        className="flex items-center gap-4 px-2 py-5 sm:px-5 sm:py-3"
+                                    >
+                                        <div className="flex size-10 shrink-0 items-center justify-center border border-neutral-300 bg-white text-neutral-700">
+                                            <LucideIcon
+                                                name={item.icon}
+                                                className="size-4"
+                                                strokeWidth={1.5}
+                                            />
+                                        </div>
+                                        <div className="space-y-0.5">
+                                            <p className="text-xs font-semibold text-neutral-900">
+                                                {item.title}
+                                            </p>
+                                            <p className="text-xs leading-relaxed text-neutral-500">
+                                                {item.desc}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="space-y-0.5">
-                                        <p className="text-xs font-semibold text-neutral-900">
-                                            {item.title}
-                                        </p>
-                                        <p className="text-xs leading-relaxed text-neutral-500">
-                                            {item.desc}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))}
+                                ),
+                            )}
                         </div>
                     </div>
                 </section>
@@ -810,17 +875,21 @@ export default function Welcome({
                                 type="email"
                                 required
                                 value={newsletterForm.email}
-                                onChange={(e) => setNewsletterData('email', e.target.value)}
+                                onChange={(e) =>
+                                    setNewsletterData('email', e.target.value)
+                                }
                                 disabled={newsletterProcessing}
                                 placeholder="Enter your email address"
-                                className="h-11 rounded-none border border-neutral-300 px-4 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none sm:w-80 disabled:opacity-60"
+                                className="h-11 rounded-none border border-neutral-300 px-4 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none disabled:opacity-60 sm:w-80"
                             />
                             <button
                                 type="submit"
                                 disabled={newsletterProcessing}
                                 className="h-11 bg-neutral-900 px-6 text-xs font-semibold tracking-widest text-white uppercase transition-colors hover:bg-neutral-800 disabled:opacity-60"
                             >
-                                {newsletterProcessing ? 'Subscribing...' : 'Subscribe'}
+                                {newsletterProcessing
+                                    ? 'Subscribing...'
+                                    : 'Subscribe'}
                             </button>
                         </form>
                     </div>

@@ -24,6 +24,7 @@ class SiteSettingService
      *     social: array<string, mixed>,
      *     mail: array<string, mixed>,
      *     seo: array<string, mixed>,
+     *     payments: array{cod_upfront_percentage: int, cod_payment_message: string},
      *     variants: list<array{id: string, name: string, values: list<string>}>
      * }
      */
@@ -250,6 +251,7 @@ class SiteSettingService
      *     contact: array{email: string, phone: string, alternate_phone: string, whatsapp_number: string, address: string, address_line_2: string, city: string, region: string, postal_code: string, country: string, business_hours: string},
      *     social: array{facebook: string, instagram: string, tiktok: string, youtube: string, pinterest: string, linkedin: string, x: string},
      *     mail: array{host: string, port: int, encryption: string, username: string, password: string|null, from_address: string, from_name: string},
+     *     payments: array{cod_upfront_percentage: int, cod_payment_message: string},
      *     variants: list<array{id: string, name: string, values: list<string>}>
      * }
      */
@@ -299,6 +301,10 @@ class SiteSettingService
                 'password' => null,
                 'from_address' => '',
                 'from_name' => '',
+            ],
+            'payments' => [
+                'cod_upfront_percentage' => 20,
+                'cod_payment_message' => 'A {upfront_percentage}% upfront payment is required before dispatch. The remaining {remaining_percentage}% is payable in cash when your order arrives.',
             ],
             'seo' => [
                 'meta_title_template' => '%s | %store_name%',

@@ -1,7 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
-import { search as searchProducts, show as showProduct } from '@/routes/products';
+import {
+    search as searchProducts,
+    show as showProduct,
+} from '@/routes/products';
 import type { PlatformSettings } from '@/types';
 
 interface Product {
@@ -12,6 +15,7 @@ interface Product {
     sale_price: number | null;
     images: string[];
     brand: string;
+    order_type?: string;
 }
 
 interface ProductResults {
@@ -53,7 +57,10 @@ export default function SearchPage({ searchTerm, products }: Props) {
                         onSubmit={submitSearch}
                         className="mt-7 flex items-center gap-2 border-b border-neutral-300 pb-2 text-left focus-within:border-neutral-900"
                     >
-                        <Search className="size-5 shrink-0 text-neutral-500" aria-hidden="true" />
+                        <Search
+                            className="size-5 shrink-0 text-neutral-500"
+                            aria-hidden="true"
+                        />
                         <input
                             type="search"
                             value={query}
@@ -80,7 +87,10 @@ export default function SearchPage({ searchTerm, products }: Props) {
                             </h2>
                             {products && (
                                 <span className="text-xs text-neutral-500">
-                                    {products.total} {products.total === 1 ? 'design' : 'designs'}
+                                    {products.total}{' '}
+                                    {products.total === 1
+                                        ? 'design'
+                                        : 'designs'}
                                 </span>
                             )}
                         </div>
@@ -108,13 +118,17 @@ export default function SearchPage({ searchTerm, products }: Props) {
                                                 )}
                                             </div>
                                             <div className="mt-3 space-y-1">
-                                                <h3 className="line-clamp-2 text-sm font-medium leading-snug text-neutral-900">
+                                                <h3 className="line-clamp-2 text-sm leading-snug font-medium text-neutral-900">
                                                     {product.title}
                                                 </h3>
-                                                <p className="text-xs text-neutral-500">{product.brand}</p>
+                                                <p className="text-xs text-neutral-500">
+                                                    {product.brand}
+                                                </p>
                                                 <p className="text-sm font-semibold text-neutral-900">
-                                                    {currencyIcon}
-                                                    {(product.sale_price ?? product.price).toLocaleString('en-PK')}
+                                                    {product.order_type ===
+                                                    'whatsapp'
+                                                        ? 'Price on WhatsApp'
+                                                        : `${currencyIcon}${(product.sale_price ?? product.price).toLocaleString('en-PK')}`}
                                                 </p>
                                             </div>
                                         </Link>
@@ -134,10 +148,13 @@ export default function SearchPage({ searchTerm, products }: Props) {
                                                 Previous
                                             </Link>
                                         ) : (
-                                            <span className="text-sm text-neutral-300">Previous</span>
+                                            <span className="text-sm text-neutral-300">
+                                                Previous
+                                            </span>
                                         )}
                                         <span className="text-xs text-neutral-500">
-                                            Page {products.current_page} of {products.last_page}
+                                            Page {products.current_page} of{' '}
+                                            {products.last_page}
                                         </span>
                                         {products.next_page_url ? (
                                             <Link
@@ -147,14 +164,18 @@ export default function SearchPage({ searchTerm, products }: Props) {
                                                 Next
                                             </Link>
                                         ) : (
-                                            <span className="text-sm text-neutral-300">Next</span>
+                                            <span className="text-sm text-neutral-300">
+                                                Next
+                                            </span>
                                         )}
                                     </nav>
                                 )}
                             </>
                         ) : (
                             <div className="py-16 text-center">
-                                <p className="font-serif text-xl text-neutral-800">No designs found</p>
+                                <p className="font-serif text-xl text-neutral-800">
+                                    No designs found
+                                </p>
                                 <p className="mt-2 text-sm text-neutral-500">
                                     Try another name, SKU, or collection.
                                 </p>
@@ -163,7 +184,8 @@ export default function SearchPage({ searchTerm, products }: Props) {
                     </section>
                 ) : (
                     <p className="mt-10 text-center text-sm text-neutral-500">
-                        Enter a design name, SKU, or collection to start searching.
+                        Enter a design name, SKU, or collection to start
+                        searching.
                     </p>
                 )}
             </main>

@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Modules\Gallery\Models\Media;
 use Modules\Setting\Models\SiteSetting;
+use Modules\Setting\Services\SiteSettingService;
 use Modules\User\Models\User;
 use Spatie\Permission\Models\Permission;
 
@@ -50,6 +51,7 @@ it('shows platform settings to users with view permission', function () {
             ->has('settings.contact')
             ->has('settings.social')
             ->has('settings.mail')
+            ->has('settings.payments')
             ->has('settings.variants'));
 });
 
@@ -100,6 +102,50 @@ it('reuses cached settings between requests and refreshes the cache after a save
     $this->actingAs($actor)->get(route('settings.platform.index'))->assertOk();
 
     expect($settingsReads)->toBe(2);
+});
+
+it('saves editable payment settings and refreshes the cached storefront settings', function () {
+    config(['cache.default' => 'array']);
+    Cache::forget('platform-settings');
+    $actor = platformSettingsActor('settings.view', 'settings.update');
+    app(SiteSettingService::class)->all();
+
+    $this->actingAs($actor)
+        ->from(route('settings.platform.index', ['selected_tag' => 'payments']))
+        ->patch(route('settings.platform.update', 'payments'), [
+            'cod_upfront_percentage' => 35,
+            'cod_payment_message' => 'Pay {upfront_percentage}% now and {remaining_percentage}% on delivery.',
+        ])
+        ->assertRedirect(route('settings.platform.index', ['selected_tag' => 'payments']));
+
+    expect(SiteSetting::query()->where('group', 'payments')->firstOrFail()->payload)
+        ->toMatchArray([
+            'cod_upfront_percentage' => 35,
+            'cod_payment_message' => 'Pay {upfront_percentage}% now and {remaining_percentage}% on delivery.',
+        ]);
+
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('settings.payments.cod_upfront_percentage', 35)
+            ->where('settings.payments.cod_payment_message', 'Pay {upfront_percentage}% now and {remaining_percentage}% on delivery.'));
+});
+
+it('rejects an upfront payment percentage outside one to one hundred', function () {
+    $actor = platformSettingsActor('settings.view', 'settings.update');
+
+    foreach ([0, 101] as $percentage) {
+        $this->actingAs($actor)
+            ->from(route('settings.platform.index', ['selected_tag' => 'payments']))
+            ->patch(route('settings.platform.update', 'payments'), [
+                'cod_upfront_percentage' => $percentage,
+                'cod_payment_message' => 'Pay {upfront_percentage}% now.',
+            ])
+            ->assertRedirect(route('settings.platform.index', ['selected_tag' => 'payments']))
+            ->assertSessionHasErrors('cod_upfront_percentage');
+    }
+
+    $this->assertDatabaseMissing('site_settings', ['group' => 'payments']);
 });
 
 it('forbids users without platform settings permission', function () {

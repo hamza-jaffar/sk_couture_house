@@ -9,6 +9,8 @@ import {
 } from '@/components/ui/select';
 import {
     receivePendingPayment,
+    receiveCodPayment,
+    receiveCodUpfrontPayment,
     updatePaymentStatus,
     updateStatus,
 } from '@/actions/Modules/Order/Http/Controllers/OrderController';
@@ -50,10 +52,24 @@ export default function OrderShow({
     );
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const [updatingPaymentStatus, setUpdatingPaymentStatus] = useState(false);
-    const [receivingPendingPayment, setReceivingPendingPayment] = useState(false);
+    const [receivingPendingPayment, setReceivingPendingPayment] =
+        useState(false);
+    const [receivingCodUpfront, setReceivingCodUpfront] = useState(false);
+    const [receivingCodPayment, setReceivingCodPayment] = useState(false);
     const isAdminWhatsAppOrder =
         order.type === 'whatsapp' &&
         order.metadata?.source === 'admin_whatsapp';
+    const isCodCheckoutOrder =
+        order.payment_method === 'cash_on_delivery' && !isAdminWhatsAppOrder;
+    const codUpfrontRequired = Number(
+        order.metadata?.cod_upfront_required ?? order.total * 0.2,
+    );
+    const codUpfrontReceived = order.metadata?.cod_upfront_received === true;
+    const codPaymentReceived =
+        order.metadata?.cod_paid === true || order.payment_status === 'paid';
+    const paymentActionsDisabled = ['cancelled', 'refunded'].includes(
+        order.status,
+    );
     const hasPendingBalance =
         isAdminWhatsAppOrder &&
         order.total > order.amount_paid &&
@@ -68,10 +84,13 @@ export default function OrderShow({
     }, [order.payment_status, order.status]);
 
     const formatPrice = (amount: number) => {
-        return `${order.currency_icon ?? 'Rs.'}${amount.toLocaleString('en-PK', {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 2,
-        })}`;
+        return `${order.currency_icon ?? 'Rs.'}${amount.toLocaleString(
+            'en-PK',
+            {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2,
+            },
+        )}`;
     };
 
     const handleStatusUpdate = (e: React.FormEvent) => {
@@ -96,7 +115,7 @@ export default function OrderShow({
                 preserveScroll: true,
                 onStart: () => setUpdatingPaymentStatus(true),
                 onFinish: () => setUpdatingPaymentStatus(false),
-            }
+            },
         );
     };
 
@@ -112,6 +131,30 @@ export default function OrderShow({
         );
     };
 
+    const handleCodUpfrontReceived = () => {
+        router.post(
+            receiveCodUpfrontPayment.url(order.order_number),
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setReceivingCodUpfront(true),
+                onFinish: () => setReceivingCodUpfront(false),
+            },
+        );
+    };
+
+    const handleCodPaymentReceived = () => {
+        router.post(
+            receiveCodPayment.url(order.order_number),
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setReceivingCodPayment(true),
+                onFinish: () => setReceivingCodPayment(false),
+            },
+        );
+    };
+
     const getStatusBadge = (status: string, label?: string) => {
         const option = statusOptions.find((o) => o.value === status);
         const color = option?.color ?? 'neutral';
@@ -121,15 +164,17 @@ export default function OrderShow({
             blue: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900',
             indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900',
             cyan: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/40 dark:text-cyan-400 dark:border-cyan-900',
-            emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900',
+            emerald:
+                'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900',
             rose: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900',
             orange: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-900',
         };
 
         return (
             <span
-                className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wider ${
-                    styles[color] ?? 'bg-neutral-100 text-neutral-700 border-neutral-200'
+                className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold tracking-wider uppercase ${
+                    styles[color] ??
+                    'border-neutral-200 bg-neutral-100 text-neutral-700'
                 }`}
             >
                 {label ?? option?.label ?? status}
@@ -159,18 +204,21 @@ export default function OrderShow({
                             </h1>
                             {getStatusBadge(order.status, order.status_label)}
                             <span
-                                className={`rounded-xs px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${
+                                className={`rounded-xs px-2 py-0.5 text-xs font-semibold tracking-wider uppercase ${
                                     order.type === 'whatsapp'
                                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
                                         : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
                                 }`}
                             >
-                                {order.type === 'whatsapp' ? 'WhatsApp Order' : 'Direct Checkout'}
+                                {order.type === 'whatsapp'
+                                    ? 'WhatsApp Order'
+                                    : 'Direct Checkout'}
                             </span>
                         </div>
-                        <p className="mt-1 text-xs text-muted-foreground flex items-center gap-2">
+                        <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                             <Clock className="size-3.5" />
-                            Placed on {new Date(order.created_at).toLocaleString()}
+                            Placed on{' '}
+                            {new Date(order.created_at).toLocaleString()}
                         </p>
                     </div>
                 </div>
@@ -180,7 +228,7 @@ export default function OrderShow({
                     onSubmit={handleStatusUpdate}
                     className="flex items-center gap-2 rounded-lg border bg-card p-2"
                 >
-                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2">
+                    <span className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                         Status:
                     </span>
                     <div className="w-44">
@@ -198,7 +246,10 @@ export default function OrderShow({
                             </SelectTrigger>
                             <SelectContent>
                                 {statusOptions.map((opt) => (
-                                    <SelectItem key={opt.value} value={opt.value}>
+                                    <SelectItem
+                                        key={opt.value}
+                                        value={opt.value}
+                                    >
                                         {opt.label}
                                     </SelectItem>
                                 ))}
@@ -208,7 +259,9 @@ export default function OrderShow({
                     <Button
                         type="submit"
                         size="sm"
-                        disabled={selectedStatus === order.status || updatingStatus}
+                        disabled={
+                            selectedStatus === order.status || updatingStatus
+                        }
                     >
                         {updatingStatus ? 'Saving...' : 'Save'}
                     </Button>
@@ -219,11 +272,11 @@ export default function OrderShow({
                 {/* Left: Items list & Notes */}
                 <div className="space-y-6 lg:col-span-8">
                     {/* Items Table Card */}
-                    <div className="rounded-lg border bg-card overflow-hidden">
-                        <div className="border-b px-6 py-4 flex items-center justify-between">
+                    <div className="overflow-hidden rounded-lg border bg-card">
+                        <div className="flex items-center justify-between border-b px-6 py-4">
                             <div className="flex items-center gap-2">
                                 <ShoppingBag className="size-4 text-muted-foreground" />
-                                <h2 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+                                <h2 className="text-sm font-semibold tracking-wider text-foreground uppercase">
                                     Ordered Items ({order.items.length})
                                 </h2>
                             </div>
@@ -260,22 +313,25 @@ export default function OrderShow({
                                                 </p>
                                             )}
                                             {item.selected_options &&
-                                                Object.keys(item.selected_options).length > 0 && (
+                                                Object.keys(
+                                                    item.selected_options,
+                                                ).length > 0 && (
                                                     <div className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">
-                                                        {Object.entries(item.selected_options).map(
-                                                            ([k, v]) => (
-                                                                <span
-                                                                    key={k}
-                                                                    className="rounded-xs bg-muted px-1.5 py-0.5"
-                                                                >
-                                                                    {k}: {v}
-                                                                </span>
-                                                            )
-                                                        )}
+                                                        {Object.entries(
+                                                            item.selected_options,
+                                                        ).map(([k, v]) => (
+                                                            <span
+                                                                key={k}
+                                                                className="rounded-xs bg-muted px-1.5 py-0.5"
+                                                            >
+                                                                {k}: {v}
+                                                            </span>
+                                                        ))}
                                                     </div>
                                                 )}
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                Qty: {item.quantity} &times; {formatPrice(item.unit_price)}
+                                                Qty: {item.quantity} &times;{' '}
+                                                {formatPrice(item.unit_price)}
                                             </p>
                                         </div>
                                     </div>
@@ -288,7 +344,7 @@ export default function OrderShow({
                         </div>
 
                         {/* Summary Footer */}
-                        <div className="border-t bg-muted/20 p-6 space-y-2 text-sm">
+                        <div className="space-y-2 border-t bg-muted/20 p-6 text-sm">
                             <div className="flex justify-between text-muted-foreground">
                                 <span>Subtotal</span>
                                 <span className="font-semibold text-foreground">
@@ -297,11 +353,11 @@ export default function OrderShow({
                             </div>
                             <div className="flex justify-between text-muted-foreground">
                                 <span>Shipping</span>
-                                <span className="font-semibold text-emerald-600 uppercase text-xs">
+                                <span className="text-xs font-semibold text-emerald-600 uppercase">
                                     Complimentary
                                 </span>
                             </div>
-                            <div className="border-t pt-3 flex justify-between text-base font-bold text-foreground">
+                            <div className="flex justify-between border-t pt-3 text-base font-bold text-foreground">
                                 <span>Grand Total</span>
                                 <span>{formatPrice(order.total)}</span>
                             </div>
@@ -311,11 +367,11 @@ export default function OrderShow({
                     {/* Order Notes Card */}
                     {order.notes && (
                         <div className="rounded-lg border bg-card p-6">
-                            <div className="flex items-center gap-2 pb-3 border-b text-sm font-semibold uppercase tracking-wider text-foreground">
+                            <div className="flex items-center gap-2 border-b pb-3 text-sm font-semibold tracking-wider text-foreground uppercase">
                                 <FileText className="size-4 text-muted-foreground" />
                                 Customer Instructions / Notes
                             </div>
-                            <p className="mt-3 text-sm text-muted-foreground whitespace-pre-line">
+                            <p className="mt-3 text-sm whitespace-pre-line text-muted-foreground">
                                 {order.notes}
                             </p>
                         </div>
@@ -326,20 +382,20 @@ export default function OrderShow({
                 <div className="space-y-6 lg:col-span-4">
                     {/* Customer Information Card */}
                     <div className="rounded-lg border bg-card p-6">
-                        <div className="flex items-center gap-2 pb-3 border-b text-sm font-semibold uppercase tracking-wider text-foreground">
+                        <div className="flex items-center gap-2 border-b pb-3 text-sm font-semibold tracking-wider text-foreground uppercase">
                             <User className="size-4 text-muted-foreground" />
                             Customer
                         </div>
 
                         <div className="mt-4 space-y-3 text-sm">
-                            <p className="font-semibold text-foreground text-base">
+                            <p className="text-base font-semibold text-foreground">
                                 {order.customer_name}
                             </p>
                             <div className="flex items-center gap-2 text-muted-foreground">
                                 <Mail className="size-3.5 shrink-0" />
                                 <a
                                     href={`mailto:${order.customer_email}`}
-                                    className="hover:underline text-foreground"
+                                    className="text-foreground hover:underline"
                                 >
                                     {order.customer_email}
                                 </a>
@@ -349,7 +405,7 @@ export default function OrderShow({
                                     <Phone className="size-3.5 shrink-0" />
                                     <a
                                         href={`tel:${order.customer_phone}`}
-                                        className="hover:underline text-foreground"
+                                        className="text-foreground hover:underline"
                                     >
                                         {order.customer_phone}
                                     </a>
@@ -360,22 +416,24 @@ export default function OrderShow({
 
                     {/* Shipping Address Card */}
                     <div className="rounded-lg border bg-card p-6">
-                        <div className="flex items-center gap-2 pb-3 border-b text-sm font-semibold uppercase tracking-wider text-foreground">
+                        <div className="flex items-center gap-2 border-b pb-3 text-sm font-semibold tracking-wider text-foreground uppercase">
                             <MapPin className="size-4 text-muted-foreground" />
                             Shipping Address
                         </div>
 
                         {order.shipping_address ? (
-                            <div className="mt-4 text-sm text-muted-foreground leading-relaxed">
+                            <div className="mt-4 text-sm leading-relaxed text-muted-foreground">
                                 <p className="font-medium text-foreground">
                                     {order.shipping_address.line1}
                                 </p>
                                 <p>
                                     {order.shipping_address.city}
-                                    {order.shipping_address.region && `, ${order.shipping_address.region}`}
-                                    {order.shipping_address.postal_code && ` ${order.shipping_address.postal_code}`}
+                                    {order.shipping_address.region &&
+                                        `, ${order.shipping_address.region}`}
+                                    {order.shipping_address.postal_code &&
+                                        ` ${order.shipping_address.postal_code}`}
                                 </p>
-                                <p className="font-semibold text-foreground mt-1">
+                                <p className="mt-1 font-semibold text-foreground">
                                     {order.shipping_address.country}
                                 </p>
                             </div>
@@ -388,20 +446,25 @@ export default function OrderShow({
 
                     {/* Payment Information Card */}
                     <div className="rounded-lg border bg-card p-6">
-                        <div className="flex items-center gap-2 pb-3 border-b text-sm font-semibold uppercase tracking-wider text-foreground">
+                        <div className="flex items-center gap-2 border-b pb-3 text-sm font-semibold tracking-wider text-foreground uppercase">
                             <CreditCard className="size-4 text-muted-foreground" />
                             Payment Information
                         </div>
 
                         <div className="mt-4 space-y-2 text-sm">
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">Method</span>
-                                <span className="font-semibold text-foreground uppercase text-xs">
-                                    {order.payment_method?.replace(/_/g, ' ') ?? 'Cash on Delivery'}
+                                <span className="text-muted-foreground">
+                                    Method
+                                </span>
+                                <span className="text-xs font-semibold text-foreground uppercase">
+                                    {order.payment_method?.replace(/_/g, ' ') ??
+                                        'Cash on Delivery'}
                                 </span>
                             </div>
                             <div className="flex justify-between border-t pt-2">
-                                <span className="text-muted-foreground">Order total</span>
+                                <span className="text-muted-foreground">
+                                    Order total
+                                </span>
                                 <span className="font-bold text-foreground">
                                     {formatPrice(order.total)}
                                 </span>
@@ -409,15 +472,53 @@ export default function OrderShow({
                             {isAdminWhatsAppOrder && (
                                 <>
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Upfront received</span>
+                                        <span className="text-muted-foreground">
+                                            Upfront received
+                                        </span>
                                         <span className="font-semibold text-foreground">
                                             {formatPrice(order.amount_paid)}
                                         </span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Pending balance</span>
+                                        <span className="text-muted-foreground">
+                                            Pending balance
+                                        </span>
                                         <span className="font-semibold text-foreground">
                                             {formatPrice(pendingBalance)}
+                                        </span>
+                                    </div>
+                                </>
+                            )}
+                            {isCodCheckoutOrder && (
+                                <>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">
+                                            {codUpfrontReceived
+                                                ? 'Upfront received (20%)'
+                                                : 'Upfront due (20%)'}
+                                        </span>
+                                        <span className="font-semibold text-foreground">
+                                            {formatPrice(
+                                                codUpfrontReceived
+                                                    ? order.amount_paid
+                                                    : codUpfrontRequired,
+                                            )}
+                                        </span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">
+                                            {codPaymentReceived
+                                                ? 'COD received (80%)'
+                                                : 'COD due (80%)'}
+                                        </span>
+                                        <span className="font-semibold text-foreground">
+                                            {formatPrice(
+                                                Math.max(
+                                                    0,
+                                                    order.total -
+                                                        codUpfrontRequired,
+                                                ),
+                                            )}
                                         </span>
                                     </div>
                                 </>
@@ -438,57 +539,98 @@ export default function OrderShow({
                                         : 'Pending Payment Received'}
                                 </Button>
                             )
+                        ) : isCodCheckoutOrder ? (
+                            !paymentActionsDisabled && (
+                                <div className="mt-4 grid gap-2">
+                                    <Button
+                                        type="button"
+                                        className="w-full"
+                                        disabled={
+                                            codUpfrontReceived ||
+                                            receivingCodUpfront ||
+                                            codPaymentReceived
+                                        }
+                                        onClick={handleCodUpfrontReceived}
+                                    >
+                                        <Banknote className="size-4" />
+                                        {receivingCodUpfront
+                                            ? 'Recording upfront payment...'
+                                            : codUpfrontReceived
+                                              ? 'Upfront Payment Received'
+                                              : 'Confirm Upfront Paid'}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="w-full"
+                                        disabled={
+                                            !codUpfrontReceived ||
+                                            codPaymentReceived ||
+                                            receivingCodPayment
+                                        }
+                                        onClick={handleCodPaymentReceived}
+                                    >
+                                        <Banknote className="size-4" />
+                                        {receivingCodPayment
+                                            ? 'Recording COD payment...'
+                                            : codPaymentReceived
+                                              ? 'COD Payment Received'
+                                              : 'Confirm COD Paid'}
+                                    </Button>
+                                </div>
+                            )
                         ) : (
-                        <form
-                            onSubmit={handlePaymentStatusUpdate}
-                            className="mt-4 grid gap-3 border-t pt-4"
-                        >
-                            <label
-                                htmlFor="order-payment-status"
-                                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                            <form
+                                onSubmit={handlePaymentStatusUpdate}
+                                className="mt-4 grid gap-3 border-t pt-4"
                             >
-                                Payment status
-                            </label>
-                            <Select
-                                items={paymentStatusOptions}
-                                value={selectedPaymentStatus}
-                                onValueChange={(value) => {
-                                    if (typeof value === 'string') {
-                                        setSelectedPaymentStatus(value);
+                                <label
+                                    htmlFor="order-payment-status"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                                >
+                                    Payment status
+                                </label>
+                                <Select
+                                    items={paymentStatusOptions}
+                                    value={selectedPaymentStatus}
+                                    onValueChange={(value) => {
+                                        if (typeof value === 'string') {
+                                            setSelectedPaymentStatus(value);
+                                        }
+                                    }}
+                                >
+                                    <SelectTrigger
+                                        id="order-payment-status"
+                                        className="w-full"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {paymentStatusOptions.map((option) => (
+                                            <SelectItem
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={
+                                        selectedPaymentStatus ===
+                                            order.payment_status ||
+                                        updatingPaymentStatus
                                     }
-                                }}
-                            >
-                                <SelectTrigger
-                                    id="order-payment-status"
                                     className="w-full"
                                 >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {paymentStatusOptions.map((option) => (
-                                        <SelectItem
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <Button
-                                type="submit"
-                                size="sm"
-                                disabled={
-                                    selectedPaymentStatus === order.payment_status ||
-                                    updatingPaymentStatus
-                                }
-                                className="w-full"
-                            >
-                                {updatingPaymentStatus
-                                    ? 'Saving...'
-                                    : 'Update payment status'}
-                            </Button>
-                        </form>
+                                    {updatingPaymentStatus
+                                        ? 'Saving...'
+                                        : 'Update payment status'}
+                                </Button>
+                            </form>
                         )}
                     </div>
                 </div>

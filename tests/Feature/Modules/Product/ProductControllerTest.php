@@ -138,6 +138,24 @@ it('serves filtered product results with server-side sorting and pagination', fu
                 ->has('products.data', 2)));
 });
 
+it('includes the effective collection order type in storefront search results', function () {
+    $category = Category::factory()->create([
+        'order_type' => OrderTypeEnum::WHATSAPP,
+    ]);
+    Product::factory()->forCategory($category)->create([
+        'title' => 'WhatsApp inquiry design',
+        'slug' => 'whatsapp-inquiry-design',
+        'status' => 'published',
+        'price' => 0,
+    ]);
+
+    $this->get(route('products.search', ['q' => 'WhatsApp inquiry']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('frontend/search/index')
+            ->where('products.data.0.order_type', 'whatsapp'));
+});
+
 it('renders dedicated create and edit pages with the product data needed by the form', function () {
     $creator = productManagerForTest('products.create');
     $editor = productManagerForTest('products.update');

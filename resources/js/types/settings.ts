@@ -45,6 +45,10 @@ export type PlatformSettings = {
         from_name: string;
         has_password: boolean;
     };
+    payments: {
+        cod_upfront_percentage: number;
+        cod_payment_message: string;
+    };
     seo: {
         meta_title_template: string;
         meta_description: string;

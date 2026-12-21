@@ -38,21 +38,39 @@ final class OrderEmailTemplate
             .htmlspecialchars($address['city'] ?? '').', '
             .htmlspecialchars($address['country'] ?? '');
         $paymentBreakdownHtml = '';
-        if (($order->metadata['source'] ?? null) === 'admin_whatsapp') {
+        $isAdminWhatsAppOrder = ($order->metadata['source'] ?? null) === 'admin_whatsapp';
+        $isCodOrder = $order->payment_method === 'cash_on_delivery';
+        if ($isAdminWhatsAppOrder || $isCodOrder) {
             $status = $order->status instanceof OrderStatusEnum
                 ? $order->status->value
                 : (string) $order->status;
             $isClosed = in_array($status, ['cancelled', 'refunded'], true);
-            $remaining = $isClosed
-                ? 0
-                : max(0, (float) $order->total - (float) $order->amount_paid);
+            $metadata = $order->metadata ?? [];
+            $expectedUpfront = $isAdminWhatsAppOrder
+                ? (float) $order->amount_paid
+                : ($isCodOrder
+                    ? (float) ($metadata['cod_upfront_required'] ?? round((float) $order->total * 0.2, 2))
+                    : (float) $order->amount_paid);
+            $upfrontReceived = $isAdminWhatsAppOrder
+                || ($metadata['cod_upfront_received'] ?? false) === true;
+            $codPaid = ($metadata['cod_paid'] ?? false) === true
+                || ($isAdminWhatsAppOrder && $order->payment_status === 'paid');
+            $remaining = $isClosed ? 0 : max(0, (float) $order->total - $expectedUpfront);
+            $upfrontLabel = $upfrontReceived ? 'Upfront payment received' : 'Upfront payment required';
+            $balanceLabel = $isAdminWhatsAppOrder
+                ? 'Pending balance'
+                : ($isCodOrder
+                    ? ($codPaid ? 'Cash on Delivery payment received' : 'Cash on Delivery balance')
+                    : 'Pending balance');
+            $upfrontAmount = $isAdminWhatsAppOrder || $upfrontReceived ? (float) $order->amount_paid : $expectedUpfront;
+
             $paymentBreakdownHtml = '
                         <tr>
-                            <td style="padding:4px 0;font-size:13px;color:#525252;">Upfront payment received</td>
-                            <td style="padding:4px 0;font-size:13px;text-align:right;color:#171717;">'.$order->currency_icon.number_format((float) $order->amount_paid, 2).'</td>
+                            <td style="padding:4px 0;font-size:13px;color:#525252;">'.$upfrontLabel.'</td>
+                            <td style="padding:4px 0;font-size:13px;text-align:right;color:#171717;">'.$order->currency_icon.number_format($upfrontAmount, 2).'</td>
                         </tr>
                         <tr>
-                            <td style="padding:4px 0 16px;font-size:13px;color:#525252;">Pending balance</td>
+                            <td style="padding:4px 0 16px;font-size:13px;color:#525252;">'.$balanceLabel.'</td>
                             <td style="padding:4px 0 16px;font-size:13px;text-align:right;color:#171717;">'.$order->currency_icon.number_format($remaining, 2).'</td>
                         </tr>';
         }

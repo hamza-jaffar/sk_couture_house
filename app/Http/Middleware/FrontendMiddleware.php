@@ -7,13 +7,11 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Category\Services\CategoryService;
 use Modules\Order\Services\CartService;
-use Modules\Setting\Services\SiteSettingService;
 use Symfony\Component\HttpFoundation\Response;
 
 class FrontendMiddleware
 {
     public function __construct(
-        protected SiteSettingService $settings,
         protected CategoryService $categoryService,
     ) {}
 

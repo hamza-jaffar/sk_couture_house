@@ -44,11 +44,16 @@ type OrderFormData = {
 
 type Props = {
     currencyIcon: string;
+    upfrontPercentage: number;
 };
 
-export default function OrderCreate({ currencyIcon }: Props) {
+export default function OrderCreate({
+    currencyIcon,
+    upfrontPercentage,
+}: Props) {
     const [itemKeys, setItemKeys] = useState(['order-item-0']);
     const [nextItemKey, setNextItemKey] = useState(1);
+    const [hasCustomUpfront, setHasCustomUpfront] = useState(false);
     const [selectedProducts, setSelectedProducts] = useState<
         Record<string, SearchableProduct>
     >({});
@@ -82,8 +87,20 @@ export default function OrderCreate({ currencyIcon }: Props) {
                 (Number.parseInt(item.quantity, 10) || 0),
         0,
     );
+    const suggestedUpfrontCents = orderTotal * upfrontPercentage;
+    const suggestedUpfront =
+        Math.round(
+            suggestedUpfrontCents +
+                Number.EPSILON * Math.abs(suggestedUpfrontCents),
+        ) / 100;
     const amountPaid = Number.parseFloat(form.data.amount_upfront) || 0;
     const pendingBalance = Math.max(0, orderTotal - amountPaid);
+
+    useEffect(() => {
+        if (!hasCustomUpfront) {
+            form.setData('amount_upfront', suggestedUpfront.toFixed(2));
+        }
+    }, [form.setData, hasCustomUpfront, suggestedUpfront]);
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -539,8 +556,10 @@ export default function OrderCreate({ currencyIcon }: Props) {
                         <div>
                             <h2 className="font-semibold">Payment</h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Enter the amount already received. The remaining
-                                balance is calculated automatically.
+                                The suggested upfront is {upfrontPercentage}% of
+                                the order total. Adjust it to match the amount
+                                received; the pending balance updates
+                                automatically.
                             </p>
                         </div>
                         <div className="flex justify-between border-t pt-3 text-sm">
@@ -556,6 +575,10 @@ export default function OrderCreate({ currencyIcon }: Props) {
                             <Label htmlFor="amount-upfront">
                                 Upfront payment received ({currencyIcon})
                             </Label>
+                            <p className="text-xs text-muted-foreground">
+                                Suggested {upfrontPercentage}%: {currencyIcon}
+                                {formatAmount(suggestedUpfront)}
+                            </p>
                             <Input
                                 id="amount-upfront"
                                 type="number"
@@ -563,12 +586,13 @@ export default function OrderCreate({ currencyIcon }: Props) {
                                 max={orderTotal}
                                 step="0.01"
                                 value={form.data.amount_upfront}
-                                onChange={(event) =>
+                                onChange={(event) => {
+                                    setHasCustomUpfront(true);
                                     form.setData(
                                         'amount_upfront',
                                         event.currentTarget.value,
-                                    )
-                                }
+                                    );
+                                }}
                                 required
                             />
                             {form.errors.amount_upfront && (

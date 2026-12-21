@@ -21,13 +21,33 @@ class OrderPaymentStatusUpdateMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $isCodUpfrontReceived = $this->isCodUpfrontReceived();
+
         return new Envelope(
-            subject: 'Payment for Order #'.$this->order->order_number.' '.$this->paymentStatus->label(),
+            subject: $isCodUpfrontReceived
+                ? 'Upfront Payment Received for Order #'.$this->order->order_number
+                : 'Payment for Order #'.$this->order->order_number.' '.$this->paymentStatus->label(),
         );
     }
 
     public function content(): Content
     {
+        if ($this->isCodUpfrontReceived()) {
+            $upfrontPercentage = (int) ($this->order->metadata['cod_upfront_percentage'] ?? 20);
+
+            return new Content(
+                htmlString: OrderEmailTemplate::render(
+                    $this->order,
+                    'Upfront Payment Received',
+                    '<p style="font-size:14px;color:#525252;line-height:1.6;margin:0;">'
+                        .'We have received the upfront payment for your order <strong>#'
+                        .htmlspecialchars($this->order->order_number, ENT_QUOTES, 'UTF-8')
+                        .'</strong> ('.$upfrontPercentage.'%). The remaining balance is payable in cash when your order arrives.'
+                        .'</p>',
+                ),
+            );
+        }
+
         $paymentStatusLabel = htmlspecialchars($this->paymentStatus->label(), ENT_QUOTES, 'UTF-8');
         $orderNumber = htmlspecialchars($this->order->order_number, ENT_QUOTES, 'UTF-8');
 
@@ -44,5 +64,11 @@ class OrderPaymentStatusUpdateMail extends Mailable
                     .'</div>',
             ),
         );
+    }
+
+    private function isCodUpfrontReceived(): bool
+    {
+        return $this->order->payment_method === 'cash_on_delivery'
+            && ($this->order->metadata['cod_upfront_received'] ?? false) === true;
     }
 }

@@ -54,8 +54,11 @@ class OrderController
 
     public function create(SiteSettingService $settings): Response
     {
+        $platformSettings = $settings->all();
+
         return Inertia::render('dashboard/orders/create', [
-            'currencyIcon' => $settings->all()['general']['currency_icon'] ?? 'Rs.',
+            'currencyIcon' => $platformSettings['general']['currency_icon'] ?? 'Rs.',
+            'upfrontPercentage' => $platformSettings['payments']['cod_upfront_percentage'] ?? 20,
         ]);
     }
 
@@ -120,5 +123,19 @@ class OrderController
         $this->orderService->receivePendingPayment($order);
 
         return redirect()->back()->with('success', "Pending payment for order #{$order->order_number} received.");
+    }
+
+    public function receiveCodUpfrontPayment(Order $order): RedirectResponse
+    {
+        $this->orderService->receiveCodUpfrontPayment($order);
+
+        return redirect()->back()->with('success', "Upfront payment for order #{$order->order_number} received.");
+    }
+
+    public function receiveCodPayment(Order $order): RedirectResponse
+    {
+        $this->orderService->receiveCodPayment($order);
+
+        return redirect()->back()->with('success', "Cash on Delivery payment for order #{$order->order_number} received.");
     }
 }

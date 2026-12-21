@@ -43,8 +43,9 @@ class OrderService
         $platformSettings = $this->settings->all();
         $currency = $platformSettings['general']['currency'] ?? 'PKR';
         $currencyIcon = $platformSettings['general']['currency_icon'] ?? 'Rs.';
+        $upfrontPercentage = (int) ($platformSettings['payments']['cod_upfront_percentage'] ?? 20);
 
-        return DB::transaction(function () use ($data, $cartItems, $userId, $customerId, $appliedCoupon, $currency, $currencyIcon): Order {
+        return DB::transaction(function () use ($data, $cartItems, $userId, $customerId, $appliedCoupon, $currency, $currencyIcon, $upfrontPercentage): Order {
             $subtotal = 0.0;
             foreach ($cartItems as $item) {
                 $subtotal += ((float) $item['unit_price'] * (int) $item['quantity']);
@@ -131,6 +132,17 @@ class OrderService
             }
 
             $total = round($subtotal - $discountAmount, 2);
+            $paymentMethod = $data['payment_method'] ?? 'cash_on_delivery';
+            $metadata = $data['metadata'] ?? null;
+
+            if ($paymentMethod === 'cash_on_delivery') {
+                $metadata = array_merge(is_array($metadata) ? $metadata : [], [
+                    'cod_upfront_percentage' => $upfrontPercentage,
+                    'cod_upfront_required' => round($total * $upfrontPercentage / 100, 2),
+                    'cod_upfront_received' => false,
+                    'cod_paid' => false,
+                ]);
+            }
 
             $orderNumber = $this->generateOrderNumber();
 
@@ -156,8 +168,8 @@ class OrderService
                 'currency' => $currency,
                 'currency_icon' => $currencyIcon,
                 'payment_status' => 'pending',
-                'payment_method' => $data['payment_method'] ?? 'cash_on_delivery',
-                'metadata' => $data['metadata'] ?? null,
+                'payment_method' => $paymentMethod,
+                'metadata' => $metadata,
                 'user_id' => $userId,
                 'customer_id' => $customerId,
             ]);
@@ -258,8 +270,9 @@ class OrderService
         $platformSettings = $this->settings->all();
         $currency = $platformSettings['general']['currency'] ?? 'PKR';
         $currencyIcon = $platformSettings['general']['currency_icon'] ?? 'Rs.';
+        $upfrontPercentage = (int) ($platformSettings['payments']['cod_upfront_percentage'] ?? 20);
 
-        return DB::transaction(function () use ($data, $lineItems, $adminId, $subtotal, $amountPaid, $currency, $currencyIcon): Order {
+        return DB::transaction(function () use ($data, $lineItems, $adminId, $subtotal, $amountPaid, $currency, $currencyIcon, $upfrontPercentage): Order {
             $order = Order::query()->create([
                 'order_number' => $this->generateOrderNumber(),
                 'type' => 'whatsapp',
@@ -285,7 +298,10 @@ class OrderService
                     ? PaymentStatusEnum::PAID->value
                     : PaymentStatusEnum::PENDING->value,
                 'payment_method' => 'cash_on_delivery',
-                'metadata' => ['source' => 'admin_whatsapp'],
+                'metadata' => [
+                    'source' => 'admin_whatsapp',
+                    'cod_upfront_percentage' => $upfrontPercentage,
+                ],
                 'user_id' => $adminId,
             ]);
 
@@ -441,6 +457,12 @@ class OrderService
                 ]);
             }
 
+            if ($lockedOrder->payment_method === 'cash_on_delivery') {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('Use the upfront and Cash on Delivery payment actions for this order.'),
+                ]);
+            }
+
             $lockedOrder->update([
                 'payment_status' => $paymentStatusEnum->value,
                 'amount_paid' => $paymentStatusEnum === PaymentStatusEnum::PAID
@@ -491,11 +513,111 @@ class OrderService
             $this->listingCache->invalidateAfterCommit();
 
             $updatedOrder = $lockedOrder->load('items');
+
+            return $updatedOrder;
+        });
+    }
+
+    public function receiveCodUpfrontPayment(Order $order): Order
+    {
+        return DB::transaction(function () use ($order): Order {
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()
+                ->whereKey($order->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $metadata = $lockedOrder->metadata ?? [];
+            if ($lockedOrder->payment_method !== 'cash_on_delivery') {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('Upfront payment can only be recorded for an active Cash on Delivery order.'),
+                ]);
+            }
+
+            if (($metadata['source'] ?? null) === 'admin_whatsapp') {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('The upfront payment was already recorded when this WhatsApp order was created.'),
+                ]);
+            }
+
+            if (in_array($lockedOrder->status, [OrderStatusEnum::CANCELLED, OrderStatusEnum::REFUNDED], true)) {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('Upfront payment cannot be recorded for a cancelled or refunded order.'),
+                ]);
+            }
+
+            if (($metadata['cod_upfront_received'] ?? false) || (float) $lockedOrder->amount_paid > 0) {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('The upfront payment has already been recorded.'),
+                ]);
+            }
+
+            $upfrontAmount = (float) ($metadata['cod_upfront_required']
+                ?? round((float) $lockedOrder->total * (int) ($metadata['cod_upfront_percentage'] ?? 20) / 100, 2));
+            $lockedOrder->update([
+                'amount_paid' => $upfrontAmount,
+                'metadata' => [
+                    ...$metadata,
+                    'cod_upfront_percentage' => (int) ($metadata['cod_upfront_percentage'] ?? 20),
+                    'cod_upfront_required' => $upfrontAmount,
+                    'cod_upfront_received' => true,
+                    'cod_paid' => false,
+                ],
+            ]);
+            $this->listingCache->invalidateAfterCommit();
+
+            $updatedOrder = $lockedOrder->load('items');
             DB::afterCommit(
-                fn () => SendOrderPaymentStatusUpdateEmail::dispatch($updatedOrder, PaymentStatusEnum::PAID),
+                fn () => SendOrderPaymentStatusUpdateEmail::dispatch($updatedOrder, PaymentStatusEnum::PENDING),
             );
 
             return $updatedOrder;
+        });
+    }
+
+    public function receiveCodPayment(Order $order): Order
+    {
+        return DB::transaction(function () use ($order): Order {
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()
+                ->whereKey($order->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $metadata = $lockedOrder->metadata ?? [];
+            if (
+                $lockedOrder->payment_method !== 'cash_on_delivery'
+                || ($metadata['source'] ?? null) === 'admin_whatsapp'
+                || in_array($lockedOrder->status, [OrderStatusEnum::CANCELLED, OrderStatusEnum::REFUNDED], true)
+            ) {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('Cash on Delivery payment can only be recorded for an active Cash on Delivery order.'),
+                ]);
+            }
+
+            if (! ($metadata['cod_upfront_received'] ?? false)) {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('Record the upfront payment before confirming Cash on Delivery payment.'),
+                ]);
+            }
+
+            if (($metadata['cod_paid'] ?? false) || $lockedOrder->payment_status === PaymentStatusEnum::PAID->value) {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('Cash on Delivery payment has already been recorded.'),
+                ]);
+            }
+
+            $lockedOrder->update([
+                'amount_paid' => $lockedOrder->total,
+                'payment_status' => PaymentStatusEnum::PAID->value,
+                'metadata' => [
+                    ...$metadata,
+                    'cod_paid' => true,
+                ],
+            ]);
+            $this->listingCache->invalidateAfterCommit();
+
+            return $lockedOrder->load('items');
         });
     }
 

@@ -11,6 +11,14 @@ it('shares frontend data including nav_links, footer_links, announcement, and ca
         ->has('nav_links')
         ->has('footer_links')
         ->has('announcement')
+        ->where(
+            'settings.payments.cod_upfront_percentage',
+            20,
+        )
+        ->where(
+            'settings.payments.cod_payment_message',
+            'A {upfront_percentage}% upfront payment is required before dispatch. The remaining {remaining_percentage}% is payable in cash when your order arrives.',
+        )
         ->has('cart_count')
         ->has('wishlist_count')
         ->where('announcement.enabled', true)

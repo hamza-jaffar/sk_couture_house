@@ -20,6 +20,7 @@ import { useCan } from '@/hooks/use-can';
 import type { GalleryMedia, PlatformSettings, ProductVariant } from '@/types';
 import { Form, Head } from '@inertiajs/react';
 import {
+    Banknote,
     ImagePlus,
     LayoutTemplate,
     Mail,
@@ -38,7 +39,15 @@ type Props = {
     selectedTab: SettingsGroup;
 };
 
-type SettingsGroup = 'general' | 'contact' | 'social' | 'mail' | 'variants' | 'seo' | 'storefront';
+type SettingsGroup =
+    | 'general'
+    | 'contact'
+    | 'social'
+    | 'mail'
+    | 'payments'
+    | 'variants'
+    | 'seo'
+    | 'storefront';
 
 type FieldErrors = Record<string, string | undefined>;
 
@@ -48,6 +57,7 @@ const tabs: { id: SettingsGroup; label: string; icon: typeof Store }[] = [
     { id: 'contact', label: 'Contact', icon: SlidersHorizontal },
     { id: 'social', label: 'Social links', icon: Share2 },
     { id: 'mail', label: 'Mail', icon: Mail },
+    { id: 'payments', label: 'Payments', icon: Banknote },
     { id: 'seo', label: 'SEO', icon: Search },
     { id: 'variants', label: 'Variants', icon: Tags },
 ];
@@ -63,7 +73,8 @@ function SettingsForm({ group, children }: SettingsFormProps) {
 
     return (
         <Form
-            {...update.form(group)}
+            action={update.url(group)}
+            method="patch"
             options={{ preserveScroll: true }}
             className="grid gap-6"
         >
@@ -175,7 +186,13 @@ type LucideIconFieldProps = {
     error?: string;
 };
 
-function LucideIconField({ id, name, label, value, error }: LucideIconFieldProps) {
+function LucideIconField({
+    id,
+    name,
+    label,
+    value,
+    error,
+}: LucideIconFieldProps) {
     const [iconName, setIconName] = useState(value ?? '');
 
     const quickIcons = [
@@ -212,7 +229,9 @@ function LucideIconField({ id, name, label, value, error }: LucideIconFieldProps
                 />
             </div>
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-[11px] text-muted-foreground">Quick pick:</span>
+                <span className="text-[11px] text-muted-foreground">
+                    Quick pick:
+                </span>
                 {quickIcons.map((qi) => (
                     <button
                         key={qi}
@@ -224,7 +243,11 @@ function LucideIconField({ id, name, label, value, error }: LucideIconFieldProps
                                 : 'border-neutral-200 bg-background text-neutral-600 hover:border-neutral-400 hover:text-foreground dark:border-neutral-800 dark:text-neutral-400'
                         }`}
                     >
-                        <LucideIcon name={qi} className="h-3 w-3" strokeWidth={1.75} />
+                        <LucideIcon
+                            name={qi}
+                            className="h-3 w-3"
+                            strokeWidth={1.75}
+                        />
                         {qi}
                     </button>
                 ))}
@@ -243,7 +266,14 @@ type SelectFieldProps = {
     error?: string;
 };
 
-function SelectField({ id, name, label, value, options, error }: SelectFieldProps) {
+function SelectField({
+    id,
+    name,
+    label,
+    value,
+    options,
+    error,
+}: SelectFieldProps) {
     return (
         <div className="grid gap-2">
             <Label htmlFor={id}>{label}</Label>
@@ -377,9 +407,9 @@ export default function Settings({ settings, selectedTab }: Props) {
         url: settings.general.favicon_url,
         title: settings.general.favicon_path?.split('/').pop() ?? null,
     });
-    const [activePicker, setActivePicker] = useState<'logo' | 'favicon' | 'og_image' | null>(
-        null,
-    );
+    const [activePicker, setActivePicker] = useState<
+        'logo' | 'favicon' | 'og_image' | null
+    >(null);
     const [ogImage, setOgImage] = useState<SelectedAsset>({
         path: settings.seo.og_image_path,
         url: settings.seo.og_image_url,
@@ -570,7 +600,9 @@ export default function Settings({ settings, selectedTab }: Props) {
                                         id="store-shipping-return"
                                         name="shipping_and_return"
                                         label="Shipping & Return"
-                                        value={settings.general.shipping_and_return}
+                                        value={
+                                            settings.general.shipping_and_return
+                                        }
                                         placeholder="Enter default shipping, delivery timelines, and return policy details shown on product pages..."
                                         rows={4}
                                         error={errors.shipping_and_return}
@@ -626,7 +658,9 @@ export default function Settings({ settings, selectedTab }: Props) {
                                 Storefront Content & Copy
                             </h2>
                             <p className="text-sm text-muted-foreground">
-                                Customize all section titles, subtitles, value promises, and footer copy displayed on your store.
+                                Customize all section titles, subtitles, value
+                                promises, and footer copy displayed on your
+                                store.
                             </p>
                         </div>
                         <SettingsForm group="storefront">
@@ -641,72 +675,119 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 id="sf-hero-badge"
                                                 name="hero_badge"
                                                 label="Hero subtitle / badge"
-                                                value={settings.storefront?.hero_badge ?? 'New Collection'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.hero_badge ??
+                                                    'New Collection'
+                                                }
                                                 error={errors.hero_badge}
                                             />
                                             <TextField
                                                 id="sf-featured-badge"
                                                 name="featured_badge"
                                                 label="Featured section badge"
-                                                value={settings.storefront?.featured_badge ?? 'Featured Pieces'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.featured_badge ??
+                                                    'Featured Pieces'
+                                                }
                                                 error={errors.featured_badge}
                                             />
                                             <TextField
                                                 id="sf-featured-title"
                                                 name="featured_title"
                                                 label="Featured section title"
-                                                value={settings.storefront?.featured_title ?? 'Featured Pieces'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.featured_title ??
+                                                    'Featured Pieces'
+                                                }
                                                 error={errors.featured_title}
                                             />
                                             <TextField
                                                 id="sf-featured-subtitle"
                                                 name="featured_subtitle"
                                                 label="Featured section subtitle"
-                                                value={settings.storefront?.featured_subtitle ?? 'Handpicked styles from our latest arrivals'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.featured_subtitle ??
+                                                    'Handpicked styles from our latest arrivals'
+                                                }
                                                 error={errors.featured_subtitle}
                                             />
                                             <TextField
                                                 id="sf-featured-cta-label"
                                                 name="featured_cta_label"
                                                 label="Featured section link label"
-                                                value={settings.storefront?.featured_cta_label ?? 'View All Pieces'}
-                                                error={errors.featured_cta_label}
+                                                value={
+                                                    settings.storefront
+                                                        ?.featured_cta_label ??
+                                                    'View All Pieces'
+                                                }
+                                                error={
+                                                    errors.featured_cta_label
+                                                }
                                             />
                                             <TextField
                                                 id="sf-collections-title"
                                                 name="collections_title"
                                                 label="Collections section title"
-                                                value={settings.storefront?.collections_title ?? 'Shop by Collection'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.collections_title ??
+                                                    'Shop by Collection'
+                                                }
                                                 error={errors.collections_title}
                                             />
                                             <TextField
                                                 id="sf-collections-subtitle"
                                                 name="collections_subtitle"
                                                 label="Collections section subtitle"
-                                                value={settings.storefront?.collections_subtitle ?? 'Browse our curated categories'}
-                                                error={errors.collections_subtitle}
+                                                value={
+                                                    settings.storefront
+                                                        ?.collections_subtitle ??
+                                                    'Browse our curated categories'
+                                                }
+                                                error={
+                                                    errors.collections_subtitle
+                                                }
                                             />
                                             <TextField
                                                 id="sf-new-arrivals-title"
                                                 name="new_arrivals_title"
                                                 label="New arrivals section title"
-                                                value={settings.storefront?.new_arrivals_title ?? 'New Arrivals'}
-                                                error={errors.new_arrivals_title}
+                                                value={
+                                                    settings.storefront
+                                                        ?.new_arrivals_title ??
+                                                    'New Arrivals'
+                                                }
+                                                error={
+                                                    errors.new_arrivals_title
+                                                }
                                             />
                                             <TextField
                                                 id="sf-new-arrivals-subtitle"
                                                 name="new_arrivals_subtitle"
                                                 label="New arrivals section subtitle"
-                                                value={settings.storefront?.new_arrivals_subtitle ?? 'The freshest additions to our studio'}
-                                                error={errors.new_arrivals_subtitle}
+                                                value={
+                                                    settings.storefront
+                                                        ?.new_arrivals_subtitle ??
+                                                    'The freshest additions to our studio'
+                                                }
+                                                error={
+                                                    errors.new_arrivals_subtitle
+                                                }
                                             />
                                         </div>
                                         <p className="text-xs text-muted-foreground">
-                                            Featured products are managed in Products. If none are marked as featured, the latest arrivals fill this display.
+                                            Featured products are managed in
+                                            Products. If none are marked as
+                                            featured, the latest arrivals fill
+                                            this display.
                                         </p>
                                     </div>
 
-                                    <div className="space-y-4 pt-4 border-t">
+                                    <div className="space-y-4 border-t pt-4">
                                         <h3 className="text-sm font-semibold tracking-wide text-foreground uppercase">
                                             Value Promises / Badges
                                         </h3>
@@ -715,21 +796,33 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 id="sf-p1-icon"
                                                 name="promise_1_icon"
                                                 label="Promise 1 Icon"
-                                                value={settings.storefront?.promise_1_icon ?? 'Truck'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_1_icon ??
+                                                    'Truck'
+                                                }
                                                 error={errors.promise_1_icon}
                                             />
                                             <TextField
                                                 id="sf-p1-title"
                                                 name="promise_1_title"
                                                 label="Promise 1 Title"
-                                                value={settings.storefront?.promise_1_title ?? 'Nationwide Delivery'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_1_title ??
+                                                    'Nationwide Delivery'
+                                                }
                                                 error={errors.promise_1_title}
                                             />
                                             <TextField
                                                 id="sf-p1-desc"
                                                 name="promise_1_desc"
                                                 label="Promise 1 Description"
-                                                value={settings.storefront?.promise_1_desc ?? 'Fast & reliable shipping across Pakistan'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_1_desc ??
+                                                    'Fast & reliable shipping across Pakistan'
+                                                }
                                                 error={errors.promise_1_desc}
                                             />
 
@@ -737,21 +830,33 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 id="sf-p2-icon"
                                                 name="promise_2_icon"
                                                 label="Promise 2 Icon"
-                                                value={settings.storefront?.promise_2_icon ?? 'Scissors'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_2_icon ??
+                                                    'Scissors'
+                                                }
                                                 error={errors.promise_2_icon}
                                             />
                                             <TextField
                                                 id="sf-p2-title"
                                                 name="promise_2_title"
                                                 label="Promise 2 Title"
-                                                value={settings.storefront?.promise_2_title ?? 'Premium Fabric'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_2_title ??
+                                                    'Premium Fabric'
+                                                }
                                                 error={errors.promise_2_title}
                                             />
                                             <TextField
                                                 id="sf-p2-desc"
                                                 name="promise_2_desc"
                                                 label="Promise 2 Description"
-                                                value={settings.storefront?.promise_2_desc ?? 'Carefully sourced quality materials'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_2_desc ??
+                                                    'Carefully sourced quality materials'
+                                                }
                                                 error={errors.promise_2_desc}
                                             />
 
@@ -759,21 +864,33 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 id="sf-p3-icon"
                                                 name="promise_3_icon"
                                                 label="Promise 3 Icon"
-                                                value={settings.storefront?.promise_3_icon ?? 'RotateCcw'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_3_icon ??
+                                                    'RotateCcw'
+                                                }
                                                 error={errors.promise_3_icon}
                                             />
                                             <TextField
                                                 id="sf-p3-title"
                                                 name="promise_3_title"
                                                 label="Promise 3 Title"
-                                                value={settings.storefront?.promise_3_title ?? 'Easy Returns'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_3_title ??
+                                                    'Easy Returns'
+                                                }
                                                 error={errors.promise_3_title}
                                             />
                                             <TextField
                                                 id="sf-p3-desc"
                                                 name="promise_3_desc"
                                                 label="Promise 3 Description"
-                                                value={settings.storefront?.promise_3_desc ?? 'Hassle-free returns within 7 days'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_3_desc ??
+                                                    'Hassle-free returns within 7 days'
+                                                }
                                                 error={errors.promise_3_desc}
                                             />
 
@@ -781,27 +898,39 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 id="sf-p4-icon"
                                                 name="promise_4_icon"
                                                 label="Promise 4 Icon"
-                                                value={settings.storefront?.promise_4_icon ?? 'MessageCircle'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_4_icon ??
+                                                    'MessageCircle'
+                                                }
                                                 error={errors.promise_4_icon}
                                             />
                                             <TextField
                                                 id="sf-p4-title"
                                                 name="promise_4_title"
                                                 label="Promise 4 Title"
-                                                value={settings.storefront?.promise_4_title ?? 'Customer Support'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_4_title ??
+                                                    'Customer Support'
+                                                }
                                                 error={errors.promise_4_title}
                                             />
                                             <TextField
                                                 id="sf-p4-desc"
                                                 name="promise_4_desc"
                                                 label="Promise 4 Description"
-                                                value={settings.storefront?.promise_4_desc ?? "We're available to help you"}
+                                                value={
+                                                    settings.storefront
+                                                        ?.promise_4_desc ??
+                                                    "We're available to help you"
+                                                }
                                                 error={errors.promise_4_desc}
                                             />
                                         </div>
                                     </div>
 
-                                    <div className="space-y-4 pt-4 border-t">
+                                    <div className="space-y-4 border-t pt-4">
                                         <h3 className="text-sm font-semibold tracking-wide text-foreground uppercase">
                                             Newsletter & Footer
                                         </h3>
@@ -810,14 +939,22 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 id="sf-newsletter-title"
                                                 name="newsletter_title"
                                                 label="Newsletter block title"
-                                                value={settings.storefront?.newsletter_title ?? 'Join the SK Atelier Club'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.newsletter_title ??
+                                                    'Join the SK Atelier Club'
+                                                }
                                                 error={errors.newsletter_title}
                                             />
                                             <TextField
                                                 id="sf-newsletter-desc"
                                                 name="newsletter_desc"
                                                 label="Newsletter block description"
-                                                value={settings.storefront?.newsletter_desc ?? 'Subscribe for private preview access, bespoke styling notes, and seasonal releases.'}
+                                                value={
+                                                    settings.storefront
+                                                        ?.newsletter_desc ??
+                                                    'Subscribe for private preview access, bespoke styling notes, and seasonal releases.'
+                                                }
                                                 error={errors.newsletter_desc}
                                             />
                                         </div>
@@ -825,7 +962,11 @@ export default function Settings({ settings, selectedTab }: Props) {
                                             id="sf-footer-about"
                                             name="footer_about"
                                             label="Footer about statement"
-                                            value={settings.storefront?.footer_about ?? 'Curated haute couture and ready-to-wear pieces, handcrafted with passion and timeless refinement.'}
+                                            value={
+                                                settings.storefront
+                                                    ?.footer_about ??
+                                                'Curated haute couture and ready-to-wear pieces, handcrafted with passion and timeless refinement.'
+                                            }
                                             rows={3}
                                             error={errors.footer_about}
                                         />
@@ -833,10 +974,96 @@ export default function Settings({ settings, selectedTab }: Props) {
                                             id="sf-footer-copyright"
                                             name="footer_copyright"
                                             label="Custom copyright text (leave empty for default)"
-                                            value={settings.storefront?.footer_copyright ?? ''}
+                                            value={
+                                                settings.storefront
+                                                    ?.footer_copyright ?? ''
+                                            }
                                             error={errors.footer_copyright}
                                         />
                                     </div>
+                                </>
+                            )}
+                        </SettingsForm>
+                    </div>
+                ) : null}
+
+                {activeTab === 'payments' ? (
+                    <div className="grid gap-6">
+                        <div>
+                            <h2 className="text-lg font-semibold">
+                                Cash on Delivery settings
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                Set the suggested upfront percentage for
+                                storefront and WhatsApp orders, and customize
+                                the checkout payment message.
+                            </p>
+                        </div>
+                        <SettingsForm group="payments">
+                            {(errors) => (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="cod-upfront-percentage">
+                                            Upfront payment percentage
+                                        </Label>
+                                        <div className="flex items-center gap-2">
+                                            <Input
+                                                id="cod-upfront-percentage"
+                                                name="cod_upfront_percentage"
+                                                type="number"
+                                                min="1"
+                                                max="100"
+                                                step="1"
+                                                defaultValue={
+                                                    settings.payments
+                                                        .cod_upfront_percentage
+                                                }
+                                                required
+                                                aria-invalid={Boolean(
+                                                    errors.cod_upfront_percentage,
+                                                )}
+                                                aria-describedby={
+                                                    errors.cod_upfront_percentage
+                                                        ? 'cod-upfront-percentage-error'
+                                                        : undefined
+                                                }
+                                            />
+                                            <span className="text-sm text-muted-foreground">
+                                                %
+                                            </span>
+                                        </div>
+                                        {errors.cod_upfront_percentage ? (
+                                            <InputError
+                                                id="cod-upfront-percentage-error"
+                                                message={
+                                                    errors.cod_upfront_percentage
+                                                }
+                                            />
+                                        ) : null}
+                                        <p className="text-xs text-muted-foreground">
+                                            The remaining percentage is
+                                            calculated automatically. The
+                                            upfront amount remains editable when
+                                            creating a WhatsApp order.
+                                        </p>
+                                    </div>
+                                    <TextareaField
+                                        id="cod-payment-message"
+                                        name="cod_payment_message"
+                                        label="Checkout payment message"
+                                        value={
+                                            settings.payments
+                                                .cod_payment_message
+                                        }
+                                        rows={4}
+                                        error={errors.cod_payment_message}
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        Use {'{upfront_percentage}'} for the
+                                        upfront percentage and{' '}
+                                        {'{remaining_percentage}'} for the
+                                        remaining percentage in your message.
+                                    </p>
                                 </>
                             )}
                         </SettingsForm>
@@ -871,9 +1098,17 @@ export default function Settings({ settings, selectedTab }: Props) {
                                             name="order_notification_email"
                                             label="Order notification email"
                                             type="email"
-                                            value={settings.contact.order_notification_email}
-                                            placeholder={settings.contact.email || 'admin@example.com'}
-                                            error={errors.order_notification_email}
+                                            value={
+                                                settings.contact
+                                                    .order_notification_email
+                                            }
+                                            placeholder={
+                                                settings.contact.email ||
+                                                'admin@example.com'
+                                            }
+                                            error={
+                                                errors.order_notification_email
+                                            }
                                         />
                                         <TextField
                                             id="contact-phone"
@@ -1114,7 +1349,7 @@ export default function Settings({ settings, selectedTab }: Props) {
                             {(errors) => (
                                 <>
                                     <div>
-                                        <h3 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                                        <h3 className="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
                                             Default meta tags
                                         </h3>
                                         <div className="grid gap-4">
@@ -1122,9 +1357,14 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 id="seo-meta-title-template"
                                                 name="meta_title_template"
                                                 label="Title template"
-                                                value={settings.seo.meta_title_template}
+                                                value={
+                                                    settings.seo
+                                                        .meta_title_template
+                                                }
                                                 placeholder="%s | %store_name%"
-                                                error={errors.meta_title_template}
+                                                error={
+                                                    errors.meta_title_template
+                                                }
                                             />
                                             <div className="grid gap-2">
                                                 <Label htmlFor="seo-meta-description">
@@ -1134,21 +1374,33 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                     id="seo-meta-description"
                                                     name="meta_description"
                                                     rows={3}
-                                                    defaultValue={settings.seo.meta_description}
+                                                    defaultValue={
+                                                        settings.seo
+                                                            .meta_description
+                                                    }
                                                     maxLength={500}
                                                     placeholder="A short description of your store shown in search results (up to 160 chars recommended)."
                                                     className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-                                                    aria-invalid={Boolean(errors.meta_description)}
+                                                    aria-invalid={Boolean(
+                                                        errors.meta_description,
+                                                    )}
                                                 />
                                                 {errors.meta_description && (
-                                                    <InputError message={String(errors.meta_description)} />
+                                                    <InputError
+                                                        message={String(
+                                                            errors.meta_description,
+                                                        )}
+                                                    />
                                                 )}
                                             </div>
                                             <TextField
                                                 id="seo-meta-keywords"
                                                 name="meta_keywords"
                                                 label="Default meta keywords"
-                                                value={settings.seo.meta_keywords ?? ''}
+                                                value={
+                                                    settings.seo
+                                                        .meta_keywords ?? ''
+                                                }
                                                 placeholder="haute couture, designer fashion, bespoke atelier"
                                                 error={errors.meta_keywords}
                                             />
@@ -1157,7 +1409,9 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                 name="canonical_url"
                                                 label="Canonical URL"
                                                 type="url"
-                                                value={settings.seo.canonical_url}
+                                                value={
+                                                    settings.seo.canonical_url
+                                                }
                                                 placeholder="https://yourstore.com"
                                                 error={errors.canonical_url}
                                             />
@@ -1166,12 +1420,27 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                     id="seo-robots"
                                                     name="robots"
                                                     label="Robots directive"
-                                                    value={settings.seo.robots || 'index, follow'}
+                                                    value={
+                                                        settings.seo.robots ||
+                                                        'index, follow'
+                                                    }
                                                     options={[
-                                                        { value: 'index, follow', label: 'index, follow' },
-                                                        { value: 'noindex, follow', label: 'noindex, follow' },
-                                                        { value: 'index, nofollow', label: 'index, nofollow' },
-                                                        { value: 'noindex, nofollow', label: 'noindex, nofollow' },
+                                                        {
+                                                            value: 'index, follow',
+                                                            label: 'index, follow',
+                                                        },
+                                                        {
+                                                            value: 'noindex, follow',
+                                                            label: 'noindex, follow',
+                                                        },
+                                                        {
+                                                            value: 'index, nofollow',
+                                                            label: 'index, nofollow',
+                                                        },
+                                                        {
+                                                            value: 'noindex, nofollow',
+                                                            label: 'noindex, nofollow',
+                                                        },
                                                     ]}
                                                     error={errors.robots}
                                                 />
@@ -1181,18 +1450,23 @@ export default function Settings({ settings, selectedTab }: Props) {
 
                                     {/* Home Page SEO */}
                                     <div className="border-t pt-4">
-                                        <h3 className="mb-1 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                                        <h3 className="mb-1 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
                                             Home Page SEO
                                         </h3>
                                         <p className="mb-3 text-xs text-muted-foreground">
-                                            Custom SEO metadata for your storefront homepage (<code>/</code>).
+                                            Custom SEO metadata for your
+                                            storefront homepage (<code>/</code>
+                                            ).
                                         </p>
                                         <div className="grid gap-4">
                                             <TextField
                                                 id="seo-home-title"
                                                 name="home_title"
                                                 label="Home meta title"
-                                                value={settings.seo.home_title ?? ''}
+                                                value={
+                                                    settings.seo.home_title ??
+                                                    ''
+                                                }
                                                 placeholder="SK Couture House | Haute Couture & Bespoke Luxury Fashion"
                                                 error={errors.home_title}
                                             />
@@ -1204,21 +1478,34 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                     id="seo-home-description"
                                                     name="home_description"
                                                     rows={3}
-                                                    defaultValue={settings.seo.home_description ?? ''}
+                                                    defaultValue={
+                                                        settings.seo
+                                                            .home_description ??
+                                                        ''
+                                                    }
                                                     maxLength={500}
                                                     placeholder="A short description of your home page shown in search results."
                                                     className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-                                                    aria-invalid={Boolean(errors.home_description)}
+                                                    aria-invalid={Boolean(
+                                                        errors.home_description,
+                                                    )}
                                                 />
                                                 {errors.home_description && (
-                                                    <InputError message={String(errors.home_description)} />
+                                                    <InputError
+                                                        message={String(
+                                                            errors.home_description,
+                                                        )}
+                                                    />
                                                 )}
                                             </div>
                                             <TextField
                                                 id="seo-home-keywords"
                                                 name="home_keywords"
                                                 label="Home meta keywords"
-                                                value={settings.seo.home_keywords ?? ''}
+                                                value={
+                                                    settings.seo
+                                                        .home_keywords ?? ''
+                                                }
                                                 placeholder="haute couture, evening gowns, bridal, bespoke"
                                                 error={errors.home_keywords}
                                             />
@@ -1227,18 +1514,25 @@ export default function Settings({ settings, selectedTab }: Props) {
 
                                     {/* All Collections Page SEO */}
                                     <div className="border-t pt-4">
-                                        <h3 className="mb-1 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                                        <h3 className="mb-1 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
                                             All Collections Page SEO
                                         </h3>
                                         <p className="mb-3 text-xs text-muted-foreground">
-                                            Custom SEO metadata for the catalogue overview page (<code>/collections</code>). Individual collections have their own SEO.
+                                            Custom SEO metadata for the
+                                            catalogue overview page (
+                                            <code>/collections</code>).
+                                            Individual collections have their
+                                            own SEO.
                                         </p>
                                         <div className="grid gap-4">
                                             <TextField
                                                 id="seo-collections-title"
                                                 name="collections_title"
                                                 label="Collections meta title"
-                                                value={settings.seo.collections_title ?? ''}
+                                                value={
+                                                    settings.seo
+                                                        .collections_title ?? ''
+                                                }
                                                 placeholder="Designer Collections | SK Couture House"
                                                 error={errors.collections_title}
                                             />
@@ -1250,34 +1544,51 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                     id="seo-collections-description"
                                                     name="collections_description"
                                                     rows={3}
-                                                    defaultValue={settings.seo.collections_description ?? ''}
+                                                    defaultValue={
+                                                        settings.seo
+                                                            .collections_description ??
+                                                        ''
+                                                    }
                                                     maxLength={500}
                                                     placeholder="Explore our curated seasonal edits and signature luxury collections."
                                                     className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-                                                    aria-invalid={Boolean(errors.collections_description)}
+                                                    aria-invalid={Boolean(
+                                                        errors.collections_description,
+                                                    )}
                                                 />
                                                 {errors.collections_description && (
-                                                    <InputError message={String(errors.collections_description)} />
+                                                    <InputError
+                                                        message={String(
+                                                            errors.collections_description,
+                                                        )}
+                                                    />
                                                 )}
                                             </div>
                                             <TextField
                                                 id="seo-collections-keywords"
                                                 name="collections_keywords"
                                                 label="Collections meta keywords"
-                                                value={settings.seo.collections_keywords ?? ''}
+                                                value={
+                                                    settings.seo
+                                                        .collections_keywords ??
+                                                    ''
+                                                }
                                                 placeholder="collections, pret, bridal couture, designer edits"
-                                                error={errors.collections_keywords}
+                                                error={
+                                                    errors.collections_keywords
+                                                }
                                             />
                                         </div>
                                     </div>
 
                                     {/* Cart & Checkout Pages SEO */}
                                     <div className="border-t pt-4">
-                                        <h3 className="mb-1 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                                        <h3 className="mb-1 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
                                             Cart & Checkout Pages SEO
                                         </h3>
                                         <p className="mb-3 text-xs text-muted-foreground">
-                                            Custom titles and descriptions for transactional pages.
+                                            Custom titles and descriptions for
+                                            transactional pages.
                                         </p>
                                         <div className="grid gap-4 sm:grid-cols-2">
                                             <div className="grid gap-4">
@@ -1285,7 +1596,10 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                     id="seo-cart-title"
                                                     name="cart_title"
                                                     label="Cart page title"
-                                                    value={settings.seo.cart_title ?? ''}
+                                                    value={
+                                                        settings.seo
+                                                            .cart_title ?? ''
+                                                    }
                                                     placeholder="Shopping Bag | SK Couture House"
                                                     error={errors.cart_title}
                                                 />
@@ -1293,9 +1607,15 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                     id="seo-cart-description"
                                                     name="cart_description"
                                                     label="Cart meta description"
-                                                    value={settings.seo.cart_description ?? ''}
+                                                    value={
+                                                        settings.seo
+                                                            .cart_description ??
+                                                        ''
+                                                    }
                                                     placeholder="Review your selected couture pieces."
-                                                    error={errors.cart_description}
+                                                    error={
+                                                        errors.cart_description
+                                                    }
                                                 />
                                             </div>
                                             <div className="grid gap-4">
@@ -1303,24 +1623,36 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                     id="seo-checkout-title"
                                                     name="checkout_title"
                                                     label="Checkout page title"
-                                                    value={settings.seo.checkout_title ?? ''}
+                                                    value={
+                                                        settings.seo
+                                                            .checkout_title ??
+                                                        ''
+                                                    }
                                                     placeholder="Secure Checkout | SK Couture House"
-                                                    error={errors.checkout_title}
+                                                    error={
+                                                        errors.checkout_title
+                                                    }
                                                 />
                                                 <TextField
                                                     id="seo-checkout-description"
                                                     name="checkout_description"
                                                     label="Checkout meta description"
-                                                    value={settings.seo.checkout_description ?? ''}
+                                                    value={
+                                                        settings.seo
+                                                            .checkout_description ??
+                                                        ''
+                                                    }
                                                     placeholder="Complete your order securely."
-                                                    error={errors.checkout_description}
+                                                    error={
+                                                        errors.checkout_description
+                                                    }
                                                 />
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="border-t pt-4">
-                                        <h3 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                                        <h3 className="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
                                             Open Graph (social sharing)
                                         </h3>
                                         <div className="grid gap-4">
@@ -1329,7 +1661,9 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                     id="seo-og-title"
                                                     name="og_title"
                                                     label="OG title"
-                                                    value={settings.seo.og_title}
+                                                    value={
+                                                        settings.seo.og_title
+                                                    }
                                                     placeholder="Your store name or headline"
                                                     error={errors.og_title}
                                                 />
@@ -1341,14 +1675,23 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                         id="seo-og-description"
                                                         name="og_description"
                                                         rows={3}
-                                                        defaultValue={settings.seo.og_description}
+                                                        defaultValue={
+                                                            settings.seo
+                                                                .og_description
+                                                        }
                                                         maxLength={500}
                                                         placeholder="Description shown when your site is shared on social media."
                                                         className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-                                                        aria-invalid={Boolean(errors.og_description)}
+                                                        aria-invalid={Boolean(
+                                                            errors.og_description,
+                                                        )}
                                                     />
                                                     {errors.og_description && (
-                                                        <InputError message={String(errors.og_description)} />
+                                                        <InputError
+                                                            message={String(
+                                                                errors.og_description,
+                                                            )}
+                                                        />
                                                     )}
                                                 </div>
                                             </div>
@@ -1371,9 +1714,12 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                         </div>
                                                     )}
                                                     <div className="grid gap-1">
-                                                        <p className="text-sm font-medium">OG image</p>
+                                                        <p className="text-sm font-medium">
+                                                            OG image
+                                                        </p>
                                                         <p className="text-xs text-muted-foreground">
-                                                            Recommended size: 1200×630 px.
+                                                            Recommended size:
+                                                            1200×630 px.
                                                         </p>
                                                     </div>
                                                 </div>
@@ -1387,7 +1733,11 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                         type="button"
                                                         variant="outline"
                                                         disabled={!canUpdate}
-                                                        onClick={() => setActivePicker('og_image')}
+                                                        onClick={() =>
+                                                            setActivePicker(
+                                                                'og_image',
+                                                            )
+                                                        }
                                                     >
                                                         <ImagePlus aria-hidden="true" />
                                                         Choose from gallery
@@ -1396,9 +1746,15 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                         <Button
                                                             type="button"
                                                             variant="ghost"
-                                                            disabled={!canUpdate}
+                                                            disabled={
+                                                                !canUpdate
+                                                            }
                                                             onClick={() =>
-                                                                setOgImage({ path: null, url: null, title: null })
+                                                                setOgImage({
+                                                                    path: null,
+                                                                    url: null,
+                                                                    title: null,
+                                                                })
                                                             }
                                                             aria-label="Remove OG image"
                                                         >
@@ -1408,21 +1764,27 @@ export default function Settings({ settings, selectedTab }: Props) {
                                                     ) : null}
                                                 </div>
                                                 {errors.og_image_path ? (
-                                                    <InputError message={String(errors.og_image_path)} />
+                                                    <InputError
+                                                        message={String(
+                                                            errors.og_image_path,
+                                                        )}
+                                                    />
                                                 ) : null}
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="border-t pt-4">
-                                        <h3 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                                        <h3 className="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
                                             Analytics
                                         </h3>
                                         <TextField
                                             id="seo-ga-id"
                                             name="google_analytics_id"
                                             label="Google Analytics ID"
-                                            value={settings.seo.google_analytics_id}
+                                            value={
+                                                settings.seo.google_analytics_id
+                                            }
                                             placeholder="G-XXXXXXXXXX"
                                             error={errors.google_analytics_id}
                                         />
