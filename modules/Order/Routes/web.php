@@ -33,6 +33,18 @@ Route::prefix('dashboard/orders')->name('dashboard.orders.')->middleware(['auth'
         ->middleware('can:orders.view')
         ->name('index');
 
+    Route::get('/create', [OrderController::class, 'create'])
+        ->middleware('can:orders.create')
+        ->name('create');
+
+    Route::post('/', [OrderController::class, 'store'])
+        ->middleware('can:orders.create')
+        ->name('store');
+
+    Route::get('/products/search', [OrderController::class, 'searchProducts'])
+        ->middleware('can:orders.create')
+        ->name('search-products');
+
     Route::get('/{order}', [OrderController::class, 'show'])
         ->middleware('can:orders.view')
         ->name('show');
@@ -44,4 +56,8 @@ Route::prefix('dashboard/orders')->name('dashboard.orders.')->middleware(['auth'
     Route::patch('/{order}/payment-status', [OrderController::class, 'updatePaymentStatus'])
         ->middleware('can:orders.update')
         ->name('update-payment-status');
+
+    Route::post('/{order}/pending-payment-received', [OrderController::class, 'receivePendingPayment'])
+        ->middleware('can:orders.update')
+        ->name('receive-pending-payment');
 });

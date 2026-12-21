@@ -83,11 +83,11 @@ class ProductService
     /**
      * Paginate products for frontend collection/product browsing with cache-first lookup.
      *
-     * @param  list<int>  $categoryIds
+     * @param  list<int>|null  $categoryIds
      * @param  array<string, mixed>  $filters
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
-    public function paginateFrontendProducts(array $categoryIds, array $filters): LengthAwarePaginator
+    public function paginateFrontendProducts(?array $categoryIds, array $filters): LengthAwarePaginator
     {
         $cachePayload = [
             'frontend_category_ids' => $categoryIds,
@@ -97,8 +97,11 @@ class ProductService
         return $this->listingCache->remember($cachePayload, function () use ($categoryIds, $filters): LengthAwarePaginator {
             $query = Product::query()
                 ->where('status', 'published')
-                ->whereIn('category_id', $categoryIds)
                 ->with(['category:id,name,slug,order_type']);
+
+            if ($categoryIds !== null) {
+                $query->whereIn('category_id', $categoryIds);
+            }
 
             // Availability filter
             if (($filters['availability'] ?? null) === 'in_stock') {
@@ -125,7 +128,8 @@ class ProductService
                 $search = trim((string) $filters['search']);
                 $query->where(function (Builder $b) use ($search): void {
                     $b->where('title', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%");
+                        ->orWhere('sku', 'like', "%{$search}%")
+                        ->orWhereHas('category', fn (Builder $categories) => $categories->where('name', 'like', "%{$search}%"));
                 });
             }
 

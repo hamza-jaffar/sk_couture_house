@@ -637,6 +637,7 @@ export default function ProductForm({ product, options }: Props) {
     );
 
     const selectedCategoryOrderType = selectedCategory?.order_type ?? null;
+    const isWhatsAppOrder = selectedCategoryOrderType === "whatsapp";
 
     const selectedCategoryOrderTypeLabel = selectedCategoryOrderType
         ? (orderTypeOptions.find((o) => o.value === selectedCategoryOrderType)
@@ -961,17 +962,24 @@ export default function ProductForm({ product, options }: Props) {
                             </SelectContent>
                         </Select>
                         <FieldDescription>
-                            Variable products track price and stock for each
-                            option combination.
+                            {isWhatsAppOrder
+                                ? "Variable products track available options and inventory."
+                                : "Variable products track price and stock for each option combination."}
                         </FieldDescription>
                     </div>
                 </section>
 
                 <section className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
                     <h3 className="font-semibold sm:col-span-2">
-                        Pricing and inventory
+                        {isWhatsAppOrder ? "Inventory" : "Pricing and inventory"}
                     </h3>
-                    <div className="grid gap-2">
+                    {isWhatsAppOrder && (
+                        <FieldDescription className="sm:col-span-2">
+                            This collection uses WhatsApp ordering. Product
+                            pricing is not managed here.
+                        </FieldDescription>
+                    )}
+                    <div className={isWhatsAppOrder ? "hidden" : "grid gap-2"}>
                         <Label htmlFor="product-price">Regular price</Label>
                         <Input
                             id="product-price"
@@ -982,7 +990,7 @@ export default function ProductForm({ product, options }: Props) {
                             onChange={(event) =>
                                 form.setData("price", event.currentTarget.value)
                             }
-                            required
+                            required={!isWhatsAppOrder}
                         />
                         <FieldDescription>
                             Entered in {options.currency} (
@@ -993,7 +1001,7 @@ export default function ProductForm({ product, options }: Props) {
                             <InputError message={form.errors.price} />
                         )}
                     </div>
-                    <div className="grid gap-2">
+                    <div className={isWhatsAppOrder ? "hidden" : "grid gap-2"}>
                         <Label htmlFor="product-sale-price">Sale price</Label>
                         <Input
                             id="product-sale-price"
@@ -1015,7 +1023,11 @@ export default function ProductForm({ product, options }: Props) {
                             <InputError message={form.errors.sale_price} />
                         )}
                     </div>
-                    <div className="grid gap-2 sm:col-span-2">
+                    <div
+                        className={
+                            isWhatsAppOrder ? "hidden" : "grid gap-2 sm:col-span-2"
+                        }
+                    >
                         <DateRangePickerField
                             id="product-sale-period"
                             label="Sale period"

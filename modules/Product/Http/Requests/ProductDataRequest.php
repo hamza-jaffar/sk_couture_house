@@ -5,6 +5,8 @@ namespace Modules\Product\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Modules\Category\Enum\OrderTypeEnum;
+use Modules\Category\Models\Category;
 use Modules\Product\Models\Product;
 
 class ProductDataRequest extends FormRequest
@@ -45,8 +47,20 @@ class ProductDataRequest extends FormRequest
                 // Leave malformed JSON as a string so the array rule rejects it.
             }
         }
+
+        if ($this->isWhatsAppOrder()) {
+            $this->merge([
+                'price' => 0,
+                'sale_price' => null,
+                'sale_start_at' => null,
+                'sale_end_at' => null,
+            ]);
+        }
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $product = $this->route('product');
@@ -219,6 +233,13 @@ class ProductDataRequest extends FormRequest
     public function productData(): array
     {
         $data = $this->validated();
+        if ($this->isWhatsAppOrder()) {
+            $data['price'] = 0;
+            $data['sale_price'] = null;
+            $data['sale_start_at'] = null;
+            $data['sale_end_at'] = null;
+        }
+
         $data['images'] = array_values($data['images'] ?? []);
         $data['variant_options'] = $data['type'] === 'variable'
             ? array_values($data['variant_options'] ?? [])
@@ -231,5 +252,19 @@ class ProductDataRequest extends FormRequest
         $data['stock'] = (int) ($data['stock'] ?? 0);
 
         return $data;
+    }
+
+    private function isWhatsAppOrder(): bool
+    {
+        $categoryId = $this->input('category_id');
+        if (! is_numeric($categoryId)) {
+            return false;
+        }
+
+        $category = Category::query()
+            ->where('is_active', true)
+            ->find((int) $categoryId);
+
+        return $category?->getAttribute('order_type') === OrderTypeEnum::WHATSAPP;
     }
 }

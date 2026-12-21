@@ -35,6 +35,7 @@ class OrderFactory extends Factory
             'notes' => fake()->optional()->sentence(),
             'subtotal' => $subtotal,
             'total' => $subtotal,
+            'amount_paid' => 0,
             'currency' => 'PKR',
             'currency_icon' => 'Rs.',
             'payment_status' => 'pending',

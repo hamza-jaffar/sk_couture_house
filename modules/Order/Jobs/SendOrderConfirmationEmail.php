@@ -31,8 +31,13 @@ class SendOrderConfirmationEmail implements ShouldQueue
         $contact = $settings->all()['contact'];
         $adminEmail = $contact['order_notification_email'] ?: $contact['email'];
         $emails = [];
+        $isAdminCreatedWhatsAppOrder = ($this->order->metadata['source'] ?? null) === 'admin_whatsapp';
 
-        foreach ([$this->order->customer_email, $adminEmail] as $email) {
+        $recipients = $isAdminCreatedWhatsAppOrder
+            ? [$this->order->customer_email]
+            : [$this->order->customer_email, $adminEmail];
+
+        foreach ($recipients as $email) {
             if (is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $emails[strtolower($email)] = $email;
             }

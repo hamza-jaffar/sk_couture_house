@@ -8,6 +8,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import {
+    receivePendingPayment,
     updatePaymentStatus,
     updateStatus,
 } from '@/actions/Modules/Order/Http/Controllers/OrderController';
@@ -26,6 +27,7 @@ import {
     Mail,
     MapPin,
     Phone,
+    Banknote,
     ShoppingBag,
     User,
 } from 'lucide-react';
@@ -48,6 +50,17 @@ export default function OrderShow({
     );
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const [updatingPaymentStatus, setUpdatingPaymentStatus] = useState(false);
+    const [receivingPendingPayment, setReceivingPendingPayment] = useState(false);
+    const isAdminWhatsAppOrder =
+        order.type === 'whatsapp' &&
+        order.metadata?.source === 'admin_whatsapp';
+    const hasPendingBalance =
+        isAdminWhatsAppOrder &&
+        order.total > order.amount_paid &&
+        !['cancelled', 'refunded'].includes(order.status);
+    const pendingBalance = ['cancelled', 'refunded'].includes(order.status)
+        ? 0
+        : Math.max(0, order.total - order.amount_paid);
 
     useEffect(() => {
         setSelectedStatus(order.status);
@@ -84,6 +97,18 @@ export default function OrderShow({
                 onStart: () => setUpdatingPaymentStatus(true),
                 onFinish: () => setUpdatingPaymentStatus(false),
             }
+        );
+    };
+
+    const handlePendingPaymentReceived = () => {
+        router.post(
+            receivePendingPayment.url(order.order_number),
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setReceivingPendingPayment(true),
+                onFinish: () => setReceivingPendingPayment(false),
+            },
         );
     };
 
@@ -376,13 +401,44 @@ export default function OrderShow({
                                 </span>
                             </div>
                             <div className="flex justify-between border-t pt-2">
-                                <span className="text-muted-foreground">Amount</span>
+                                <span className="text-muted-foreground">Order total</span>
                                 <span className="font-bold text-foreground">
                                     {formatPrice(order.total)}
                                 </span>
                             </div>
+                            {isAdminWhatsAppOrder && (
+                                <>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">Upfront received</span>
+                                        <span className="font-semibold text-foreground">
+                                            {formatPrice(order.amount_paid)}
+                                        </span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">Pending balance</span>
+                                        <span className="font-semibold text-foreground">
+                                            {formatPrice(pendingBalance)}
+                                        </span>
+                                    </div>
+                                </>
+                            )}
                         </div>
 
+                        {isAdminWhatsAppOrder ? (
+                            hasPendingBalance && (
+                                <Button
+                                    type="button"
+                                    className="mt-4 w-full"
+                                    disabled={receivingPendingPayment}
+                                    onClick={handlePendingPaymentReceived}
+                                >
+                                    <Banknote className="size-4" />
+                                    {receivingPendingPayment
+                                        ? 'Recording payment...'
+                                        : 'Pending Payment Received'}
+                                </Button>
+                            )
+                        ) : (
                         <form
                             onSubmit={handlePaymentStatusUpdate}
                             className="mt-4 grid gap-3 border-t pt-4"
@@ -433,6 +489,7 @@ export default function OrderShow({
                                     : 'Update payment status'}
                             </Button>
                         </form>
+                        )}
                     </div>
                 </div>
             </div>

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use Modules\Category\Enum\OrderTypeEnum;
 use Modules\Category\Models\Category;
 use Modules\Category\Services\CategoryService;
 use Modules\Gallery\Models\Media;
@@ -283,6 +284,45 @@ it('rejects sale prices that are not below the regular price', function () {
     ]);
 });
 
+it('allows WhatsApp products without prices and clears price fields', function () {
+    $manager = productManagerForTest('products.create');
+    $category = productCategoryForTest('WhatsApp Designs');
+    $category->update(['order_type' => OrderTypeEnum::WHATSAPP]);
+    $payload = productPayloadForTest([
+        'category_id' => $category->id,
+        'sale_price' => '15.00',
+        'sale_start_at' => '2026-12-01',
+        'sale_end_at' => '2026-12-31',
+    ]);
+    unset($payload['price']);
+
+    $this->actingAs($manager)
+        ->post(route('dashboard.product.store'), $payload)
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $product = Product::query()->where('title', 'Linen Shirt')->firstOrFail();
+
+    expect((float) $product->price)->toBe(0.0)
+        ->and($product->sale_price)->toBeNull()
+        ->and($product->sale_start_at)->toBeNull()
+        ->and($product->sale_end_at)->toBeNull();
+});
+
+it('still requires a price for direct-order products', function () {
+    $manager = productManagerForTest('products.create');
+    $category = productCategoryForTest('Direct Designs');
+    $payload = productPayloadForTest(['category_id' => $category->id]);
+    unset($payload['price']);
+
+    $this->actingAs($manager)
+        ->from(route('dashboard.product.index'))
+        ->post(route('dashboard.product.store'), $payload)
+        ->assertSessionHasErrors('price');
+
+    $this->assertDatabaseMissing('products', ['title' => 'Linen Shirt']);
+});
+
 it('protects product listing and creation with their respective permissions', function () {
     $user = productManagerForTest();
     $product = productRecordForTest([
@@ -468,4 +508,73 @@ it('counts published designs from child collections after product changes', func
     ]))->assertRedirect();
 
     expect($categoryService->getActiveCollections()[0]['items_count'])->toBe(1);
+});
+
+it('searches published storefront products by title sku and collection name', function () {
+    $collection = Category::factory()->create([
+        'name' => 'Rose Bridal Collection',
+        'slug' => 'rose-bridal-collection',
+        'is_active' => true,
+    ]);
+
+    productRecordForTest([
+        'title' => 'Rose Evening Dress',
+        'sku' => 'DRESS-001',
+    ]);
+    productRecordForTest([
+        'title' => 'Silk Occasion Set',
+        'sku' => 'ROSE-002',
+    ]);
+    productRecordForTest([
+        'title' => 'Hand Embellished Set',
+        'sku' => 'SET-003',
+        'category_id' => $collection->id,
+    ]);
+    productRecordForTest([
+        'title' => 'Rose Draft Design',
+        'sku' => 'DRAFT-004',
+        'status' => 'draft',
+    ]);
+
+    $this->get(route('products.search', ['q' => 'Rose']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('frontend/search/index')
+            ->where('searchTerm', 'Rose')
+            ->where('products.total', 3));
+
+    $this->get(route('products.search', ['q' => 'Bridal']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('products.total', 1)
+            ->where('products.data.0.brand', 'Rose Bridal Collection'));
+});
+
+it('rejects storefront search queries longer than 120 characters', function () {
+    $this->get(route('products.search', ['q' => str_repeat('a', 121)]))
+        ->assertSessionHasErrors('q');
+});
+
+it('paginates storefront search results without reusing the first page', function () {
+    foreach (range(1, 13) as $number) {
+        productRecordForTest([
+            'title' => sprintf('Linen Result %02d', $number),
+            'sku' => sprintf('LINEN-%03d', $number),
+        ]);
+    }
+
+    $this->get(route('products.search', ['q' => 'Linen']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('products.total', 13)
+            ->where('products.current_page', 1)
+            ->where('products.last_page', 2)
+            ->has('products.data', 12));
+
+    $this->get(route('products.search', ['q' => 'Linen', 'page' => 2]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('products.total', 13)
+            ->where('products.current_page', 2)
+            ->has('products.data', 1));
 });

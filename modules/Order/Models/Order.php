@@ -26,6 +26,7 @@ use Modules\User\Models\User;
     'notes',
     'subtotal',
     'total',
+    'amount_paid',
     'currency',
     'currency_icon',
     'payment_status',
@@ -47,6 +48,7 @@ class Order extends Model
             'metadata' => 'array',
             'subtotal' => 'decimal:2',
             'total' => 'decimal:2',
+            'amount_paid' => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'status' => OrderStatusEnum::class,
         ];

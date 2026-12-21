@@ -45,6 +45,10 @@ Route::prefix('dashboard/product')->name('dashboard.product.')->middleware('auth
         ->name('forceDelete');
 });
 
+Route::middleware('frontend')
+    ->get('/search', [FrontendProductController::class, 'search'])
+    ->name('products.search');
+
 Route::prefix('products')->name('products.')->middleware('frontend')->group(function () {
     Route::get('/{slug}', [FrontendProductController::class, 'show'])->name('show');
 });

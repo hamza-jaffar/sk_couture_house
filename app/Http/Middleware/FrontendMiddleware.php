@@ -169,20 +169,18 @@ class FrontendMiddleware
             'customer_service' => [
                 'title' => 'Client Care',
                 'links' => [
-                    ['label' => 'Contact Concierge', 'href' => '#contact'],
-                    ['label' => 'Track Your Order', 'href' => '#track'],
-                    ['label' => 'Shipping & Delivery', 'href' => '#shipping'],
-                    ['label' => 'Returns & Exchanges', 'href' => '#returns'],
-                    ['label' => 'Frequently Asked Questions', 'href' => '#faq'],
+                    ['label' => 'Track Your Order', 'href' => '/customer/orders'],
+                    ['label' => 'Shipping & Delivery', 'href' => '/page/shipping'],
+                    ['label' => 'Returns & Exchanges', 'href' => '/page/returns'],
+                    ['label' => 'Frequently Asked Questions', 'href' => '/page/faq'],
                 ],
             ],
             'legal' => [
                 'title' => 'Legal & Privacy',
                 'links' => [
-                    ['label' => 'Privacy Policy', 'href' => '#privacy'],
-                    ['label' => 'Terms of Service', 'href' => '#terms'],
-                    ['label' => 'Cookie Settings', 'href' => '#cookies'],
-                    ['label' => 'Accessibility Statement', 'href' => '#accessibility'],
+                    ['label' => 'Privacy Policy', 'href' => '/page/privacy'],
+                    ['label' => 'Terms of Service', 'href' => '/page/terms'],
+                    ['label' => 'Accessibility Statement', 'href' => '/page/accessibility'],
                 ],
             ],
         ];

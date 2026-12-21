@@ -2,16 +2,20 @@
 
 namespace Modules\Order\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Order\Enum\OrderStatusEnum;
 use Modules\Order\Enum\PaymentStatusEnum;
+use Modules\Order\Http\Requests\CreateWhatsAppOrderRequest;
 use Modules\Order\Http\Requests\OrderIndexRequest;
 use Modules\Order\Http\Requests\UpdateOrderPaymentStatusRequest;
 use Modules\Order\Http\Requests\UpdateOrderStatusRequest;
 use Modules\Order\Models\Order;
 use Modules\Order\Services\OrderService;
+use Modules\Setting\Services\SiteSettingService;
 
 class OrderController
 {
@@ -48,6 +52,36 @@ class OrderController
         ]);
     }
 
+    public function create(SiteSettingService $settings): Response
+    {
+        return Inertia::render('dashboard/orders/create', [
+            'currencyIcon' => $settings->all()['general']['currency_icon'] ?? 'Rs.',
+        ]);
+    }
+
+    public function store(CreateWhatsAppOrderRequest $request): RedirectResponse
+    {
+        $order = $this->orderService->createAdminWhatsAppOrder(
+            $request->validated(),
+            (int) $request->user()->getKey(),
+        );
+
+        return redirect()
+            ->route('dashboard.orders.show', $order)
+            ->with('success', "WhatsApp order #{$order->order_number} created.");
+    }
+
+    public function searchProducts(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:120'],
+        ]);
+
+        return response()->json([
+            'products' => $this->orderService->searchProducts($validated['q']),
+        ]);
+    }
+
     /**
      * Display the specified order details.
      */
@@ -79,5 +113,12 @@ class OrderController
         $this->orderService->updatePaymentStatus($order, $request->validated('payment_status'));
 
         return redirect()->back()->with('success', "Order #{$order->order_number} payment status updated.");
+    }
+
+    public function receivePendingPayment(Order $order): RedirectResponse
+    {
+        $this->orderService->receivePendingPayment($order);
+
+        return redirect()->back()->with('success', "Pending payment for order #{$order->order_number} received.");
     }
 }

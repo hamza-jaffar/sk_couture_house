@@ -201,6 +201,164 @@ class OrderService
     }
 
     /**
+     * Create a manually entered WhatsApp order with its upfront payment.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function createAdminWhatsAppOrder(array $data, int $adminId): Order
+    {
+        $productIds = [];
+        foreach ($data['items'] as $item) {
+            if (isset($item['product_id'])) {
+                $productIds[] = (int) $item['product_id'];
+            }
+        }
+
+        $products = Product::query()
+            ->whereKey(array_unique($productIds))
+            ->get()
+            ->keyBy('id');
+
+        $lineItems = [];
+        $subtotal = 0.0;
+        foreach ($data['items'] as $index => $item) {
+            $productId = isset($item['product_id']) ? (int) $item['product_id'] : null;
+            $product = $productId === null ? null : $products->get($productId);
+
+            if ($productId !== null && ! $product instanceof Product) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.product_id" => __('The selected product is unavailable.'),
+                ]);
+            }
+
+            $quantity = (int) $item['quantity'];
+            $unitPrice = $product instanceof Product
+                ? ($this->catalogUnitPrice($product) ?? round((float) $item['unit_price'], 2))
+                : round((float) $item['unit_price'], 2);
+
+            $lineItems[] = [
+                'product_id' => $product?->id,
+                'product_title' => trim((string) ($item['product_title'] ?? $product?->title ?? '')),
+                'product_slug' => $product?->slug ?? '',
+                'sku' => $product?->sku,
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+            ];
+            $subtotal += round($unitPrice * $quantity, 2);
+        }
+        $subtotal = round($subtotal, 2);
+        $amountPaid = round((float) $data['amount_upfront'], 2);
+
+        if ($amountPaid > $subtotal) {
+            throw ValidationException::withMessages([
+                'amount_upfront' => __('The upfront payment cannot exceed the order total.'),
+            ]);
+        }
+
+        $platformSettings = $this->settings->all();
+        $currency = $platformSettings['general']['currency'] ?? 'PKR';
+        $currencyIcon = $platformSettings['general']['currency_icon'] ?? 'Rs.';
+
+        return DB::transaction(function () use ($data, $lineItems, $adminId, $subtotal, $amountPaid, $currency, $currencyIcon): Order {
+            $order = Order::query()->create([
+                'order_number' => $this->generateOrderNumber(),
+                'type' => 'whatsapp',
+                'status' => OrderStatusEnum::PENDING->value,
+                'customer_name' => trim((string) $data['customer_name']),
+                'customer_email' => trim((string) $data['customer_email']),
+                'customer_phone' => trim((string) $data['customer_phone']),
+                'shipping_address' => [
+                    'line1' => trim((string) $data['shipping_address']['line1']),
+                    'city' => trim((string) $data['shipping_address']['city']),
+                    'region' => trim((string) ($data['shipping_address']['region'] ?? '')),
+                    'postal_code' => trim((string) ($data['shipping_address']['postal_code'] ?? '')),
+                    'country' => trim((string) $data['shipping_address']['country']),
+                ],
+                'notes' => trim((string) ($data['notes'] ?? '')),
+                'subtotal' => $subtotal,
+                'discount_amount' => 0,
+                'total' => $subtotal,
+                'amount_paid' => $amountPaid,
+                'currency' => $currency,
+                'currency_icon' => $currencyIcon,
+                'payment_status' => $amountPaid >= $subtotal
+                    ? PaymentStatusEnum::PAID->value
+                    : PaymentStatusEnum::PENDING->value,
+                'payment_method' => 'cash_on_delivery',
+                'metadata' => ['source' => 'admin_whatsapp'],
+                'user_id' => $adminId,
+            ]);
+
+            foreach ($lineItems as $item) {
+                $quantity = $item['quantity'];
+                $unitPrice = $item['unit_price'];
+                $order->items()->create([
+                    'product_id' => $item['product_id'],
+                    'product_variant_id' => null,
+                    'product_title' => $item['product_title'],
+                    'product_slug' => $item['product_slug'],
+                    'sku' => $item['sku'],
+                    'selected_options' => null,
+                    'quantity' => $quantity,
+                    'unit_price' => $unitPrice,
+                    'total_price' => round($unitPrice * $quantity, 2),
+                    'image_url' => null,
+                ]);
+            }
+
+            $this->listingCache->invalidateAfterCommit();
+
+            DB::afterCommit(function () use ($order): void {
+                SendOrderConfirmationEmail::dispatch($order->load('items'));
+            });
+
+            return $order->load('items');
+        });
+    }
+
+    /**
+     * Search catalog products for the admin order form.
+     *
+     * @return list<array{id: int, title: string, sku: string|null, unit_price: float|null}>
+     */
+    public function searchProducts(string $search): array
+    {
+        return Product::query()
+            ->where(function (Builder $products) use ($search): void {
+                $products
+                    ->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('sku', 'like', '%'.$search.'%');
+            })
+            ->orderBy('title')
+            ->limit(10)
+            ->get()
+            ->map(fn (Product $product): array => [
+                'id' => (int) $product->id,
+                'title' => $product->title,
+                'sku' => $product->sku,
+                'unit_price' => $this->catalogUnitPrice($product),
+            ])
+            ->all();
+    }
+
+    private function catalogUnitPrice(Product $product): ?float
+    {
+        $price = (float) $product->price;
+        if ($price <= 0) {
+            return null;
+        }
+
+        $salePrice = (float) ($product->sale_price ?? 0);
+        $now = now();
+        $saleHasStarted = ! $product->sale_start_at || $product->sale_start_at->lte($now);
+        $saleHasNotEnded = ! $product->sale_end_at || $product->sale_end_at->gte($now);
+
+        return $salePrice > 0 && $salePrice < $price && $saleHasStarted && $saleHasNotEnded
+            ? $salePrice
+            : $price;
+    }
+
+    /**
      * Update an order's status.
      */
     public function updateStatus(Order $order, string $status): Order
@@ -226,6 +384,7 @@ class OrderService
             ];
             if ($statusEnum === OrderStatusEnum::REFUNDED) {
                 $updates['payment_status'] = PaymentStatusEnum::REFUNDED->value;
+                $updates['amount_paid'] = 0;
             }
             $paymentStatusChanged = $statusEnum === OrderStatusEnum::REFUNDED
                 && $lockedOrder->payment_status !== PaymentStatusEnum::REFUNDED->value;
@@ -276,14 +435,64 @@ class OrderService
                 return $lockedOrder->load('items');
             }
 
+            if (($lockedOrder->metadata['source'] ?? null) === 'admin_whatsapp') {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('Use the pending payment received action for this WhatsApp order.'),
+                ]);
+            }
+
             $lockedOrder->update([
                 'payment_status' => $paymentStatusEnum->value,
+                'amount_paid' => $paymentStatusEnum === PaymentStatusEnum::PAID
+                    ? $lockedOrder->total
+                    : 0,
             ]);
             $this->listingCache->invalidateAfterCommit();
 
             $updatedOrder = $lockedOrder->load('items');
             DB::afterCommit(
                 fn () => SendOrderPaymentStatusUpdateEmail::dispatch($updatedOrder, $paymentStatusEnum),
+            );
+
+            return $updatedOrder;
+        });
+    }
+
+    public function receivePendingPayment(Order $order): Order
+    {
+        return DB::transaction(function () use ($order): Order {
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()
+                ->whereKey($order->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                ! $lockedOrder->isWhatsApp()
+                || ($lockedOrder->metadata['source'] ?? null) !== 'admin_whatsapp'
+                || in_array($lockedOrder->status, [OrderStatusEnum::CANCELLED, OrderStatusEnum::REFUNDED], true)
+            ) {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('Pending payment can only be recorded for an active admin-created WhatsApp order.'),
+                ]);
+            }
+
+            $remaining = round((float) $lockedOrder->total - (float) $lockedOrder->amount_paid, 2);
+            if ($remaining <= 0) {
+                throw ValidationException::withMessages([
+                    'payment_status' => __('There is no pending balance to receive.'),
+                ]);
+            }
+
+            $lockedOrder->update([
+                'amount_paid' => $lockedOrder->total,
+                'payment_status' => PaymentStatusEnum::PAID->value,
+            ]);
+            $this->listingCache->invalidateAfterCommit();
+
+            $updatedOrder = $lockedOrder->load('items');
+            DB::afterCommit(
+                fn () => SendOrderPaymentStatusUpdateEmail::dispatch($updatedOrder, PaymentStatusEnum::PAID),
             );
 
             return $updatedOrder;
@@ -368,6 +577,7 @@ class OrderService
             'discount_amount' => (float) ($order->discount_amount ?? 0),
             'coupon_code' => $order->coupon_code,
             'total' => (float) $order->total,
+            'amount_paid' => (float) $order->amount_paid,
             'currency' => $order->currency,
             'currency_icon' => $order->currency_icon,
             'payment_status' => $order->payment_status,

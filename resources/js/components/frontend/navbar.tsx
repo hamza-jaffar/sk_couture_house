@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     ChevronRight,
     Menu,
@@ -9,6 +9,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { search as searchProducts } from '@/routes/products';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -420,6 +421,17 @@ function SearchOverlay({
         onClose();
     };
 
+    const handleSearch = (term = searchTerm) => {
+        const query = term.trim();
+        if (!query) {
+            inputRef.current?.focus();
+            return;
+        }
+
+        onClose();
+        router.get(searchProducts.url(), { q: query });
+    };
+
     useEffect(() => {
         if (open) {
             setTimeout(() => inputRef.current?.focus(), 60);
@@ -477,26 +489,41 @@ function SearchOverlay({
                     </button>
                 </div>
 
-                <div className="relative flex items-center border-b-2 border-foreground pb-3">
-                    <Search className="mr-3 size-5 text-foreground/50 sm:mr-4 sm:size-6" />
-                    <input
-                        ref={inputRef}
-                        type="search"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Type to search garments, collections, notes…"
-                        className="flex-1 bg-transparent text-lg font-light tracking-wide text-foreground outline-none placeholder:text-muted-foreground/60 sm:text-2xl"
-                    />
-                    {searchTerm && (
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        handleSearch();
+                    }}
+                >
+                    <div className="relative flex items-center gap-3 border-b-2 border-foreground pb-3 sm:gap-4">
+                        <Search className="size-5 shrink-0 text-foreground/50 sm:size-6" />
+                        <input
+                            ref={inputRef}
+                            type="search"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            maxLength={120}
+                            placeholder="Search designs by name or SKU..."
+                            className="min-w-0 flex-1 bg-transparent text-lg font-light tracking-wide text-foreground outline-none placeholder:text-muted-foreground/60 sm:text-2xl"
+                            aria-label="Search products"
+                        />
+                        {searchTerm && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchTerm('')}
+                                className="shrink-0 text-xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
+                            >
+                                Clear
+                            </button>
+                        )}
                         <button
-                            type="button"
-                            onClick={() => setSearchTerm('')}
-                            className="text-xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
+                            type="submit"
+                            className="shrink-0 bg-foreground px-4 py-2 text-xs font-semibold tracking-wider text-background uppercase transition-opacity hover:opacity-85"
                         >
-                            Clear
+                            Search
                         </button>
-                    )}
-                </div>
+                    </div>
+                </form>
 
                 {/* Popular searches */}
                 <div className="mt-8">
@@ -508,7 +535,7 @@ function SearchOverlay({
                             <button
                                 key={item}
                                 type="button"
-                                onClick={() => setSearchTerm(item)}
+                                onClick={() => handleSearch(item)}
                                 className="cursor-pointer border border-border/70 px-3.5 py-1.5 text-xs tracking-wider text-foreground/80 transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
                             >
                                 {item}
@@ -567,8 +594,8 @@ export default function Navbar() {
                 onClose={() => setSearchOpen(false)}
             />
 
-            {/* Main Sticky Header */}
-            <header className="sticky top-0 z-40 w-full border-b border-neutral-200 bg-white/95 text-neutral-900 backdrop-blur-md transition-shadow">
+            {/* Main Header */}
+            <header className="relative z-40 w-full border-b border-neutral-200 bg-white/95 text-neutral-900 backdrop-blur-md transition-shadow">
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
                     {/* Brand Logo */}
                     <Logo settings={settings as any} />

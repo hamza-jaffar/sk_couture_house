@@ -58,6 +58,7 @@ export type Order = {
     shipping_address: ShippingAddress | null;
     notes: string | null;
     subtotal: number;
+    amount_paid: number;
     total: number;
     currency: string;
     currency_icon: string;

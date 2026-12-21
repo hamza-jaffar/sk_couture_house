@@ -9,7 +9,7 @@ services:
             MYSQL_ROOT_PASSWORD: password123
             MYSQL_DATABASE: sk_couture_house
             MYSQL_USER: sk_couture_house_user
-            MYSQL_PASSWORD: password123
+            MYSQL_PASSWORD:
         ports:
             -   "3306:3306"
         volumes:

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia;
 use Modules\Category\Enum\OrderTypeEnum;
 use Modules\Category\Models\Category;
 use Modules\Order\Enum\OrderStatusEnum;
@@ -24,10 +25,11 @@ use Spatie\Permission\Models\Permission;
 beforeEach(function (): void {
     // Setup admin user with permissions
     Permission::findOrCreate('orders.view', 'web');
+    Permission::findOrCreate('orders.create', 'web');
     Permission::findOrCreate('orders.update', 'web');
 
     $role = Role::findOrCreate('admin', 'web');
-    $role->givePermissionTo(['orders.view', 'orders.update']);
+    $role->givePermissionTo(['orders.view', 'orders.create', 'orders.update']);
 
     $this->admin = User::factory()->create();
     $this->admin->assignRole($role);
@@ -156,6 +158,285 @@ test('admin can update payment status', function (): void {
         SendOrderPaymentStatusUpdateEmail::class,
         fn (SendOrderPaymentStatusUpdateEmail $job): bool => $job->paymentStatus === PaymentStatusEnum::PAID,
     );
+});
+
+test('admin can create a WhatsApp order with an upfront payment and customer-only confirmation', function (): void {
+    Queue::fake([SendOrderConfirmationEmail::class]);
+
+    $response = $this->actingAs($this->admin)->post(route('dashboard.orders.store'), [
+        'customer_name' => 'Aisha Khan',
+        'customer_email' => 'aisha@example.test',
+        'customer_phone' => '03001234567',
+        'shipping_address' => [
+            'line1' => 'House 15',
+            'city' => 'Lahore',
+            'region' => 'Punjab',
+            'postal_code' => '54000',
+            'country' => 'Pakistan',
+        ],
+        'items' => [
+            ['product_title' => 'Bridal dress', 'quantity' => 1, 'unit_price' => '12000.00'],
+            ['product_title' => 'Veil', 'quantity' => 2, 'unit_price' => '1500.00'],
+        ],
+        'amount_upfront' => '5000.00',
+    ]);
+
+    $order = Order::query()->where('customer_email', 'aisha@example.test')->firstOrFail();
+    $response->assertRedirect(route('dashboard.orders.show', $order));
+
+    expect($order->type)->toBe('whatsapp')
+        ->and((float) $order->total)->toBe(15000.0)
+        ->and((float) $order->amount_paid)->toBe(5000.0)
+        ->and($order->payment_status)->toBe(PaymentStatusEnum::PENDING->value)
+        ->and($order->items)->toHaveCount(2);
+    Queue::assertPushed(SendOrderConfirmationEmail::class);
+
+    Mail::fake();
+    SiteSetting::query()->create([
+        'group' => 'contact',
+        'payload' => [
+            'email' => 'store@example.test',
+            'order_notification_email' => 'orders@example.test',
+        ],
+    ]);
+    (new SendOrderConfirmationEmail($order))->handle(app(SiteSettingService::class));
+
+    Mail::assertSent(
+        OrderConfirmationMail::class,
+        fn (OrderConfirmationMail $mail): bool => $mail->hasTo('aisha@example.test'),
+    );
+    Mail::assertNotSent(
+        OrderConfirmationMail::class,
+        fn (OrderConfirmationMail $mail): bool => $mail->hasTo('orders@example.test'),
+    );
+
+    $html = (new OrderConfirmationMail($order))->render();
+    expect($html)
+        ->toContain('Upfront payment received')
+        ->toContain('Pending balance')
+        ->toContain($order->currency_icon.number_format((float) $order->amount_paid, 2))
+        ->toContain($order->currency_icon.number_format((float) $order->total - (float) $order->amount_paid, 2));
+});
+
+test('admin can search products by SKU and gets the current catalog price', function (): void {
+    Product::factory()->create([
+        'title' => 'Bridal gown',
+        'sku' => 'BRIDAL-001',
+        'price' => 6000,
+        'sale_price' => 5000,
+    ]);
+    Product::factory()->create([
+        'title' => 'Future sale gown',
+        'sku' => 'BRIDAL-003',
+        'price' => 6000,
+        'sale_price' => 5000,
+        'sale_start_at' => now()->addDays(2),
+    ]);
+    Product::factory()->create([
+        'title' => 'Custom price gown',
+        'sku' => 'BRIDAL-004',
+        'price' => 0,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->getJson(route('dashboard.orders.search-products', ['q' => 'BRIDAL-001']))
+        ->assertOk()
+        ->assertJsonPath('products.0.title', 'Bridal gown')
+        ->assertJsonPath('products.0.sku', 'BRIDAL-001')
+        ->assertJsonPath('products.0.unit_price', 5000);
+
+    $this->getJson(route('dashboard.orders.search-products', ['q' => 'BRIDAL-003']))
+        ->assertOk()
+        ->assertJsonPath('products.0.unit_price', 6000);
+
+    $this->getJson(route('dashboard.orders.search-products', ['q' => 'Custom price gown']))
+        ->assertOk()
+        ->assertJsonPath('products.0.unit_price', null);
+});
+
+test('product search requires the orders create permission', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('dashboard.orders.search-products', ['q' => 'dress']))
+        ->assertForbidden();
+});
+
+test('admin WhatsApp orders use the catalog sale price for selected products', function (): void {
+    $product = Product::factory()->create([
+        'title' => 'Bridal gown',
+        'sku' => 'BRIDAL-002',
+        'price' => 6000,
+        'sale_price' => 4500,
+    ]);
+
+    $response = $this->actingAs($this->admin)->post(route('dashboard.orders.store'), [
+        'customer_name' => 'Aisha Khan',
+        'customer_email' => 'catalog@example.test',
+        'customer_phone' => '03001234567',
+        'shipping_address' => [
+            'line1' => 'House 15',
+            'city' => 'Lahore',
+            'country' => 'Pakistan',
+        ],
+        'items' => [
+            [
+                'product_id' => $product->id,
+                'product_title' => $product->title,
+                'quantity' => 2,
+                'unit_price' => '1.00',
+            ],
+        ],
+        'amount_upfront' => '9000.00',
+    ]);
+
+    $order = Order::query()->where('customer_email', 'catalog@example.test')->firstOrFail();
+    $response->assertRedirect(route('dashboard.orders.show', $order));
+
+    expect((float) $order->total)->toBe(9000.0)
+        ->and($order->items->first()->product_id)->toBe($product->id)
+        ->and((float) $order->items->first()->unit_price)->toBe(4500.0)
+        ->and($order->items->first()->sku)->toBe('BRIDAL-002');
+});
+
+test('admin can set a custom price for a selected product without a catalog price', function (): void {
+    $product = Product::factory()->create([
+        'title' => 'Custom bridal design',
+        'price' => 0,
+        'sale_price' => null,
+    ]);
+
+    $response = $this->actingAs($this->admin)->post(route('dashboard.orders.store'), [
+        'customer_name' => 'Aisha Khan',
+        'customer_email' => 'custom-price@example.test',
+        'customer_phone' => '03001234567',
+        'shipping_address' => [
+            'line1' => 'House 15',
+            'city' => 'Lahore',
+            'country' => 'Pakistan',
+        ],
+        'items' => [
+            [
+                'product_id' => $product->id,
+                'product_title' => $product->title,
+                'quantity' => 1,
+                'unit_price' => '2750.00',
+            ],
+        ],
+        'amount_upfront' => '1000.00',
+    ]);
+
+    $order = Order::query()->where('customer_email', 'custom-price@example.test')->firstOrFail();
+    $response->assertRedirect(route('dashboard.orders.show', $order));
+
+    expect((float) $order->total)->toBe(2750.0)
+        ->and($order->items->first()->product_id)->toBe($product->id)
+        ->and((float) $order->items->first()->unit_price)->toBe(2750.0);
+});
+
+test('admin can record a pending WhatsApp balance once and payment status email is queued', function (): void {
+    Queue::fake([SendOrderPaymentStatusUpdateEmail::class]);
+    $order = Order::factory()->create([
+        'type' => 'whatsapp',
+        'status' => OrderStatusEnum::PENDING,
+        'total' => 12000,
+        'amount_paid' => 4000,
+        'metadata' => ['source' => 'admin_whatsapp'],
+        'payment_status' => PaymentStatusEnum::PENDING->value,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->post(route('dashboard.orders.receive-pending-payment', $order))
+        ->assertRedirect();
+
+    expect((float) $order->fresh()->amount_paid)->toBe(12000.0)
+        ->and($order->fresh()->payment_status)->toBe(PaymentStatusEnum::PAID->value);
+    Queue::assertPushed(
+        SendOrderPaymentStatusUpdateEmail::class,
+        fn (SendOrderPaymentStatusUpdateEmail $job): bool => $job->paymentStatus === PaymentStatusEnum::PAID,
+    );
+
+    $this->from(route('dashboard.orders.show', $order))
+        ->post(route('dashboard.orders.receive-pending-payment', $order))
+        ->assertSessionHasErrors('payment_status');
+});
+
+test('admin WhatsApp orders are fully paid when upfront payment matches the total', function (): void {
+    $this->actingAs($this->admin)->post(route('dashboard.orders.store'), [
+        'customer_name' => 'Aisha Khan',
+        'customer_email' => 'aisha@example.test',
+        'customer_phone' => '03001234567',
+        'shipping_address' => [
+            'line1' => 'House 15',
+            'city' => 'Lahore',
+            'country' => 'Pakistan',
+        ],
+        'items' => [
+            ['product_title' => 'Bridal dress', 'quantity' => 1, 'unit_price' => '12000.00'],
+        ],
+        'amount_upfront' => '12000.00',
+    ])->assertRedirect();
+
+    $order = Order::query()->where('customer_email', 'aisha@example.test')->firstOrFail();
+
+    expect((float) $order->amount_paid)->toBe((float) $order->total)
+        ->and($order->payment_status)->toBe(PaymentStatusEnum::PAID->value);
+});
+
+test('admin WhatsApp orders reject an upfront payment above the order total', function (): void {
+    $this->actingAs($this->admin)
+        ->from(route('dashboard.orders.create'))
+        ->post(route('dashboard.orders.store'), [
+            'customer_name' => 'Aisha Khan',
+            'customer_email' => 'aisha@example.test',
+            'customer_phone' => '03001234567',
+            'shipping_address' => [
+                'line1' => 'House 15',
+                'city' => 'Lahore',
+                'country' => 'Pakistan',
+            ],
+            'items' => [
+                ['product_title' => 'Bridal dress', 'quantity' => 1, 'unit_price' => '12000.00'],
+            ],
+            'amount_upfront' => '12000.01',
+        ])
+        ->assertSessionHasErrors('amount_upfront');
+
+    $this->assertDatabaseMissing('orders', ['customer_email' => 'aisha@example.test']);
+});
+
+test('creating a WhatsApp order requires the orders create permission', function (): void {
+    $this->actingAs($this->admin)
+        ->get(route('dashboard.orders.create'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('dashboard/orders/create')
+            ->has('currencyIcon'));
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('dashboard.orders.create'))
+        ->assertForbidden();
+});
+
+test('admin WhatsApp payment status must be changed through balance receipt', function (): void {
+    $order = Order::factory()->create([
+        'type' => 'whatsapp',
+        'status' => OrderStatusEnum::PENDING,
+        'total' => 12000,
+        'amount_paid' => 4000,
+        'metadata' => ['source' => 'admin_whatsapp'],
+        'payment_status' => PaymentStatusEnum::PENDING->value,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->from(route('dashboard.orders.show', $order))
+        ->patch(route('dashboard.orders.update-payment-status', $order), [
+            'payment_status' => PaymentStatusEnum::PAID->value,
+        ])
+        ->assertSessionHasErrors('payment_status');
+
+    expect((float) $order->fresh()->amount_paid)->toBe(4000.0)
+        ->and($order->fresh()->payment_status)->toBe(PaymentStatusEnum::PENDING->value);
 });
 
 test('payment status updates reject unsupported values', function (): void {

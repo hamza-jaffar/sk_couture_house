@@ -3,6 +3,7 @@ import {
     DataTableColumnHeader,
     type DataTableColumnDef,
 } from '@/components/data-table';
+import { create as createOrder } from '@/actions/Modules/Order/Http/Controllers/OrderController';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,6 +32,7 @@ import type { PaginationState, SortingState } from '@tanstack/table-core';
 import {
     Eye,
     MoreHorizontal,
+    Plus,
     ShoppingBag,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
@@ -42,7 +44,7 @@ type Props = {
 };
 
 export default function OrderIndex({ orders, filters, statusOptions }: Props) {
-    const { can } = useCan();
+    const can = useCan();
     const [search, setSearch] = useState(filters.search ?? '');
     const [isLoading, setIsLoading] = useState(false);
 
@@ -289,6 +291,12 @@ export default function OrderIndex({ orders, filters, statusOptions }: Props) {
                     title="Orders"
                     description="View, search, filter, and manage customer orders and fulfillment."
                 />
+                {can('orders.create') && (
+                    <Button render={<Link href={createOrder.url()} />}>
+                        <Plus className="size-4" />
+                        Create WhatsApp order
+                    </Button>
+                )}
             </div>
 
             <DataTable

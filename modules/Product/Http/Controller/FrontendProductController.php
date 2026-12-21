@@ -2,6 +2,7 @@
 
 namespace Modules\Product\Http\Controller;
 
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Product\Services\ProductService;
@@ -15,6 +16,26 @@ class FrontendProductController
         protected SiteSettingService $settingService,
         protected ReviewService $reviewService,
     ) {}
+
+    public function search(Request $request): Response
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $searchTerm = trim((string) ($validated['q'] ?? ''));
+
+        return Inertia::render('frontend/search/index', [
+            'searchTerm' => $searchTerm,
+            'products' => $searchTerm === ''
+                ? null
+                : $this->productService->paginateFrontendProducts(null, [
+                    'search' => $searchTerm,
+                    'sort' => 'newest',
+                    'page' => (int) ($validated['page'] ?? 1),
+                ]),
+        ]);
+    }
 
     public function show(string $slug): Response
     {

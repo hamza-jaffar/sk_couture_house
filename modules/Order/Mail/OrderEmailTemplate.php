@@ -2,6 +2,7 @@
 
 namespace Modules\Order\Mail;
 
+use Modules\Order\Enum\OrderStatusEnum;
 use Modules\Order\Models\Order;
 
 final class OrderEmailTemplate
@@ -36,6 +37,25 @@ final class OrderEmailTemplate
         $shippingText = htmlspecialchars($address['line1'] ?? '').', '
             .htmlspecialchars($address['city'] ?? '').', '
             .htmlspecialchars($address['country'] ?? '');
+        $paymentBreakdownHtml = '';
+        if (($order->metadata['source'] ?? null) === 'admin_whatsapp') {
+            $status = $order->status instanceof OrderStatusEnum
+                ? $order->status->value
+                : (string) $order->status;
+            $isClosed = in_array($status, ['cancelled', 'refunded'], true);
+            $remaining = $isClosed
+                ? 0
+                : max(0, (float) $order->total - (float) $order->amount_paid);
+            $paymentBreakdownHtml = '
+                        <tr>
+                            <td style="padding:4px 0;font-size:13px;color:#525252;">Upfront payment received</td>
+                            <td style="padding:4px 0;font-size:13px;text-align:right;color:#171717;">'.$order->currency_icon.number_format((float) $order->amount_paid, 2).'</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:4px 0 16px;font-size:13px;color:#525252;">Pending balance</td>
+                            <td style="padding:4px 0 16px;font-size:13px;text-align:right;color:#171717;">'.$order->currency_icon.number_format($remaining, 2).'</td>
+                        </tr>';
+        }
 
         return '
         <!DOCTYPE html>
@@ -81,6 +101,7 @@ final class OrderEmailTemplate
                             <td style="padding:4px 0 16px;font-size:13px;color:#525252;">Shipping</td>
                             <td style="padding:4px 0 16px;font-size:13px;text-align:right;color:#16a34a;">Free</td>
                         </tr>
+                        '.$paymentBreakdownHtml.'
                         <tr>
                             <td style="padding:12px 0;font-size:16px;font-weight:700;color:#171717;border-top:2px solid #171717;">Grand Total</td>
                             <td style="padding:12px 0;font-size:16px;font-weight:700;text-align:right;color:#171717;border-top:2px solid #171717;">'.$order->currency_icon.number_format((float) $order->total, 2).'</td>

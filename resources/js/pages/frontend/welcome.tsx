@@ -56,7 +56,7 @@ function ProductCard({
 
     return (
         <Link href={`/products/${product.slug}`} className="group block">
-            <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">
+            <div className="relative aspect-3/4 overflow-hidden bg-neutral-100">
                 {product.images[0] ? (
                     <img
                         src={product.images[0]}
@@ -318,7 +318,7 @@ function HeroSlider({
     // If no banners configured, render high-aesthetic fallback hero
     if (!slides) {
         return (
-            <section className="relative flex min-h-[85vh] items-end overflow-hidden bg-neutral-950 text-white">
+            <section className="relative flex min-h-[70svh] items-end overflow-hidden bg-neutral-950 text-white sm:min-h-[90vh]">
                 {fallbackImage && (
                     <img
                         src={fallbackImage}
@@ -331,7 +331,7 @@ function HeroSlider({
                     <p className="mb-3 text-xs font-semibold tracking-[0.25em] text-white/70 uppercase">
                         {heroBadge}
                     </p>
-                    <h1 className="max-w-3xl font-serif text-5xl font-normal leading-tight tracking-tight text-white sm:text-6xl lg:text-7xl">
+                    <h1 className="max-w-full font-serif text-4xl font-normal leading-tight tracking-tight break-words text-white [overflow-wrap:anywhere] sm:max-w-3xl sm:text-6xl lg:text-7xl">
                         {storeName}
                     </h1>
                     <p className="mt-4 max-w-lg text-base text-white/80 leading-relaxed sm:text-lg">
@@ -361,7 +361,7 @@ function HeroSlider({
 
     return (
         <section
-            className="group relative min-h-[85vh] sm:min-h-[90vh] overflow-hidden bg-neutral-950"
+            className="group relative aspect-video overflow-hidden bg-neutral-950"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >
@@ -383,14 +383,14 @@ function HeroSlider({
                                     loop
                                     muted
                                     playsInline
-                                    className="h-full w-full object-cover object-center"
+                                    className="h-full w-full object-contain object-center"
                                 />
                             )
                         ) : slide.media_url ? (
                             <img
                                 src={slide.media_url}
                                 alt={slide.title ?? storeName}
-                                className="h-full w-full object-cover object-center"
+                                className="h-full w-full object-contain object-center"
                             />
                         ) : null}
 
@@ -407,11 +407,11 @@ function HeroSlider({
             })}
 
             {/* Slide Content Layer */}
-            <div className="relative z-10 flex min-h-[85vh] sm:min-h-[90vh] flex-col justify-end px-6 pb-20 sm:px-12 lg:px-20">
-                <div className={`flex flex-col max-w-2xl ${textAlignment}`}>
+            <div className="relative z-10 flex aspect-video flex-col justify-end px-5 pb-10 sm:px-12 sm:pb-20 lg:px-20">
+                <div className={`flex w-full max-w-2xl flex-col ${textAlignment}`}>
                     {currentSlide.subtitle && (
                         <p
-                            className={`mb-3 text-xs font-semibold tracking-[0.25em] uppercase ${
+                            className={`mb-3 max-w-full text-[10px] font-semibold tracking-[0.18em] break-words uppercase sm:text-xs sm:tracking-[0.25em] ${
                                 isDarkText ? 'text-neutral-700' : 'text-white/80'
                             }`}
                         >
@@ -421,7 +421,7 @@ function HeroSlider({
 
                     {currentSlide.title && (
                         <h1
-                            className={`font-serif text-5xl font-normal leading-tight tracking-tight sm:text-6xl lg:text-7xl ${
+                            className={`max-w-full font-serif text-4xl font-normal leading-tight tracking-tight break-words [overflow-wrap:anywhere] sm:text-6xl lg:text-7xl ${
                                 isDarkText ? 'text-neutral-900' : 'text-white'
                             }`}
                         >
@@ -431,7 +431,7 @@ function HeroSlider({
 
                     {currentSlide.description && (
                         <p
-                            className={`mt-4 max-w-lg text-base leading-relaxed sm:text-lg ${
+                            className={`mt-4 max-w-full text-sm leading-relaxed sm:max-w-lg sm:text-lg ${
                                 isDarkText ? 'text-neutral-700' : 'text-white/85'
                             }`}
                         >
@@ -440,11 +440,11 @@ function HeroSlider({
                     )}
 
                     {/* Action Buttons */}
-                    <div className="mt-8 flex flex-wrap gap-4">
+                    <div className="mt-6 flex flex-wrap gap-3 sm:mt-8 sm:gap-4">
                         {currentSlide.button_text && currentSlide.button_url && (
                             <Link
                                 href={currentSlide.button_url}
-                                className={`inline-flex items-center gap-2 px-8 py-3.5 text-sm font-semibold tracking-wide transition-all shadow-sm ${
+                                className={`inline-flex items-center gap-2 px-5 py-3 text-xs font-semibold tracking-wide shadow-sm transition-all sm:px-8 sm:py-3.5 sm:text-sm ${
                                     isDarkText
                                         ? 'bg-neutral-900 text-white hover:bg-neutral-800'
                                         : 'bg-white text-neutral-900 hover:bg-neutral-100'
@@ -457,7 +457,7 @@ function HeroSlider({
                         {currentSlide.secondary_button_text && currentSlide.secondary_button_url && (
                             <Link
                                 href={currentSlide.secondary_button_url}
-                                className={`inline-flex items-center gap-2 border px-8 py-3.5 text-sm font-semibold tracking-wide transition-colors ${
+                                className={`inline-flex items-center gap-2 border px-5 py-3 text-xs font-semibold tracking-wide transition-colors sm:px-8 sm:py-3.5 sm:text-sm ${
                                     isDarkText
                                         ? 'border-neutral-900 text-neutral-900 hover:bg-neutral-900/10'
                                         : 'border-white/70 text-white hover:bg-white/10'
@@ -477,7 +477,7 @@ function HeroSlider({
                         type="button"
                         onClick={prevSlide}
                         aria-label="Previous slide"
-                        className="absolute top-1/2 left-4 z-20 -translate-y-1/2 rounded-full bg-black/30 p-2.5 text-white backdrop-blur-md opacity-0 transition-opacity hover:bg-black/60 group-hover:opacity-100 sm:left-6"
+                        className="absolute top-1/2 left-3 z-20 -translate-y-1/2 rounded-full bg-black/30 p-2 text-white backdrop-blur-md opacity-100 transition-opacity hover:bg-black/60 sm:left-6 sm:p-2.5 sm:opacity-0 sm:group-hover:opacity-100"
                     >
                         <ChevronLeft className="h-5 w-5" />
                     </button>
@@ -486,7 +486,7 @@ function HeroSlider({
                         type="button"
                         onClick={nextSlide}
                         aria-label="Next slide"
-                        className="absolute top-1/2 right-4 z-20 -translate-y-1/2 rounded-full bg-black/30 p-2.5 text-white backdrop-blur-md opacity-0 transition-opacity hover:bg-black/60 group-hover:opacity-100 sm:right-6"
+                        className="absolute top-1/2 right-3 z-20 -translate-y-1/2 rounded-full bg-black/30 p-2 text-white backdrop-blur-md opacity-100 transition-opacity hover:bg-black/60 sm:right-6 sm:p-2.5 sm:opacity-0 sm:group-hover:opacity-100"
                     >
                         <ChevronRight className="h-5 w-5" />
                     </button>
@@ -621,7 +621,7 @@ export default function Welcome({
                 <Deferred
                     data="banners"
                     fallback={
-                        <section className="relative flex min-h-[85vh] items-end bg-neutral-900 text-white animate-pulse">
+                        <section className="relative flex min-h-[70svh] items-end bg-neutral-900 text-white animate-pulse sm:min-h-[90vh]">
                             <div className="w-full px-6 pb-20 sm:px-12 lg:px-20 space-y-4">
                                 <div className="h-4 w-32 bg-white/20 rounded" />
                                 <div className="h-14 w-3/4 max-w-xl bg-white/20 rounded" />
